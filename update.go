@@ -136,6 +136,10 @@ func runInstaller(url, name string, args []string) error {
 	} else {
 		cmd = exec.Command("sh", append([]string{script}, args...)...)
 	}
+	// tells the installer that this is an update of a ctop already in use,
+	// so it skips first-install notes (e.g. how to enable the Podman socket,
+	// which under sudo would look at root's socket, not the user's)
+	cmd.Env = append(os.Environ(), "CTOP_UPDATE=1")
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("%s failed: %w", name, err)

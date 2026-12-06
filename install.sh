@@ -217,18 +217,45 @@ case ":$PATH:" in
 *) echo "note: $DIR is not in PATH" ;;
 esac
 
-# Podman without Docker: ctop needs the API socket of podman.socket
-if [ "$OS" = linux ] && command -v podman >/dev/null 2>&1 && [ ! -S /var/run/docker.sock ]; then
+# Podman without Docker: ctop needs the API socket of podman.socket. No note
+# on an update (ctop update sets CTOP_UPDATE=1: ctop already works there),
+# nor when any Podman socket ctop could use exists. Under sudo the user who
+# ran sudo is the one who runs ctop, usually rootless.
+podman_socket_note() {
+	[ "$OS" = linux ] || return 0
+	[ -z "${CTOP_UPDATE:-}" ] || return 0
+	command -v podman >/dev/null 2>&1 || return 0
+	[ ! -S /var/run/docker.sock ] || return 0
+
 	uid=$(id -u)
-	if [ "$uid" -eq 0 ]; then
-		sock=/run/podman/podman.sock
-		enable="systemctl enable --now podman.socket"
+	if [ "$uid" -eq 0 ] && [ -n "${SUDO_UID:-}" ] && [ "$SUDO_UID" != 0 ]; then
+		user_uid=$SUDO_UID
+	elif [ "$uid" -ne 0 ]; then
+		user_uid=$uid
 	else
-		sock="${XDG_RUNTIME_DIR:-/run/user/$uid}/podman/podman.sock"
-		enable="systemctl --user enable --now podman.socket"
+		user_uid=""
 	fi
-	if [ ! -S "$sock" ]; then
-		echo "note: Podman found but its API socket $sock is missing; enable it with:"
-		echo "  $enable"
+
+	for sock in /run/podman/podman.sock ${XDG_RUNTIME_DIR:+"$XDG_RUNTIME_DIR/podman/podman.sock"} 		${user_uid:+"/run/user/$user_uid/podman/podman.sock"}; do
+		[ -S "$sock" ] && return 0
+	done
+	if [ -z "$user_uid" ]; then
+		# root without sudo: a rootless socket of any user counts too
+		for sock in /run/user/*/podman/podman.sock; do
+			[ -S "$sock" ] && return 0
+		done
 	fi
-fi
+
+	if [ -n "$user_uid" ]; then
+		echo "note: Podman found but its API socket /run/user/$user_uid/podman/podman.sock is missing; enable it with:"
+		if [ "$uid" -eq 0 ]; then
+			echo "  systemctl --user enable --now podman.socket   (as ${SUDO_USER:-the user who runs ctop}, without sudo)"
+		else
+			echo "  systemctl --user enable --now podman.socket"
+		fi
+	else
+		echo "note: Podman found but its API socket /run/podman/podman.sock is missing; enable it with:"
+		echo "  systemctl enable --now podman.socket   (or, for rootless Podman: systemctl --user enable --now podman.socket)"
+	fi
+}
+podman_socket_note
