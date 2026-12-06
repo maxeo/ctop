@@ -111,6 +111,7 @@ func main() {
 
 	defer Shutdown()
 	// init grid, cursor, header
+	connector.OnConnected = func() { ui.SendCustomEvt(connectedEvent, nil) }
 	cSuper, err := connector.ByName(*connectorFlag)
 	if err != nil {
 		panic(err)

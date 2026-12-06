@@ -15,6 +15,21 @@ import (
 	tm "github.com/nsf/termbox-go"
 )
 
+// connectedEvent is sent when the connector comes up (connector.OnConnected)
+const connectedEvent = "/connector/connected"
+
+// connectGrace is how long a first connection may take before the
+// connecting screen shows: with Podman's socket activation a cold start
+// takes a second or two on small devices, and a screen that flashes for
+// that long only distracts.
+const connectGrace = 2 * time.Second
+
+// connectingBriefly tells a connection attempt still within connectGrace.
+func connectingBriefly(err error) bool {
+	var ce *connector.ConnectingError
+	return errors.As(err, &ce) && time.Since(ce.Start) < connectGrace
+}
+
 func ShowConnError(err error) (exit bool) {
 	tm.Clear(tm.ColorDefault, tm.ColorDefault)
 	ui.DefaultEvtStream.ResetHandlers()
@@ -26,9 +41,11 @@ func ShowConnError(err error) (exit bool) {
 	setErr := func(err error) {
 		key := err.Error()
 		var ce *connector.ConnectingError
-		if errors.As(err, &ce) {
+		connecting := errors.As(err, &ce)
+		if connecting {
 			key = fmt.Sprintf("connecting %v", ce.Start)
 		}
+		errView.SetConnecting(connecting)
 		errView.Set(key, err.Error())
 		ui.Render(errView)
 	}
@@ -45,6 +62,12 @@ func ShowConnError(err error) (exit bool) {
 			return
 		}
 		setErr(err)
+	})
+	// back to the list as soon as the connector is up, not on the next tick
+	ui.Handle(connectedEvent, func(ui.Event) {
+		if _, err := cursor.RefreshContainers(); err == nil {
+			ui.StopLoop()
+		}
 	})
 
 	ui.Handle("/sys/wnd/resize", func(e ui.Event) {
@@ -399,9 +422,14 @@ func Display() bool {
 	ui.Handle("/timer/1s", func(e ui.Event) {
 		showStatus()
 		connErr = RefreshDisplay()
-		if connErr != nil {
+		if connErr != nil && !connectingBriefly(connErr) {
 			ui.StopLoop()
+		} else if connErr != nil {
+			connErr = nil // keep the list: the connection is probably about to come up
 		}
+	})
+	ui.Handle(connectedEvent, func(ui.Event) {
+		_ = RefreshDisplay()
 	})
 
 	filterGridKeys()

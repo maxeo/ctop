@@ -33,3 +33,24 @@ func TestErrorViewSetReplacesSameKey(t *testing.T) {
 		t.Fatalf("lines = %d, want 4 after a new message", n)
 	}
 }
+
+// The first render must show the message: Buffer used to read the inner
+// height before computing it, so the first frame was an empty box.
+func TestErrorViewFirstRenderShowsText(t *testing.T) {
+	w := NewErrorView()
+	w.Height = 10
+	w.SetWidth(96)
+	w.SetConnecting(true)
+	w.Set("connecting", "connecting to unix:///run/user/1000/podman/podman.sock")
+	_ = w.Buffer()
+	if !strings.Contains(w.Text, "connecting to unix:///run/user/1000/podman/podman.sock") {
+		t.Errorf("first render text = %q", w.Text)
+	}
+	if w.BorderLabel != connectingTitle {
+		t.Errorf("title = %q, want %q", w.BorderLabel, connectingTitle)
+	}
+	w.SetConnecting(false)
+	if w.BorderLabel != errorTitle {
+		t.Errorf("title = %q, want %q", w.BorderLabel, errorTitle)
+	}
+}
