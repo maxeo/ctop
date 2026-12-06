@@ -29,13 +29,34 @@ func NewErrorView() *ErrorView {
 	p.PaddingBottom = yPad
 	p.PaddingLeft = xPad
 	p.PaddingRight = xPad
-	p.BorderLabel = " ctop - error "
+	p.BorderLabel = errorTitle
 	p.Bg = ui.ThemeAttr("bg")
 	p.TextFgColor = ui.ThemeAttr("status.warn")
 	p.TextBgColor = ui.ThemeAttr("menu.text.bg")
 	p.BorderFg = ui.ThemeAttr("status.warn")
 	p.BorderLabelFg = ui.ThemeAttr("status.warn")
 	return &ErrorView{Par: p, lines: make([]string, 0, 50)}
+}
+
+const (
+	errorTitle      = " ctop - error "
+	connectingTitle = " ctop - connecting "
+)
+
+// SetConnecting switches the title between "connecting" (waiting for the
+// engine, nothing wrong yet) and "error".
+func (w *ErrorView) SetConnecting(connecting bool) {
+	if connecting {
+		w.BorderLabel = connectingTitle
+		w.BorderFg = ui.ThemeAttr("par.text.fg")
+		w.BorderLabelFg = ui.ThemeAttr("par.text.fg")
+		w.TextFgColor = ui.ThemeAttr("par.text.fg")
+		return
+	}
+	w.BorderLabel = errorTitle
+	w.BorderFg = ui.ThemeAttr("status.warn")
+	w.BorderLabelFg = ui.ThemeAttr("status.warn")
+	w.TextFgColor = ui.ThemeAttr("status.warn")
 }
 
 // Set shows s: if key is the one of the last message, it replaces that
@@ -59,6 +80,10 @@ func (w *ErrorView) Append(s string) {
 }
 
 func (w *ErrorView) Buffer() ui.Buffer {
+	// InnerHeight reads the inner area as of the last Align: on the first
+	// render it was still zero, every line was skipped and the view showed
+	// an empty box
+	w.Align()
 	offset := len(w.lines) - w.InnerHeight()
 	if offset < 0 {
 		offset = 0

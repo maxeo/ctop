@@ -69,6 +69,11 @@ func (e *ConnectingError) Error() string {
 	return msg
 }
 
+// OnConnected, if set, is called (in its own goroutine) each time a
+// connection is established, so the UI can show the containers at once
+// instead of on its next tick.
+var OnConnected func()
+
 func NewConnectorSuper(connFn ConnectorFn) *ConnectorSuper {
 	cs := &ConnectorSuper{
 		connFn: connFn,
@@ -112,6 +117,9 @@ func (cs *ConnectorSuper) loop() {
 			cs.conn = conn
 			cs.setError(nil)
 			log.Infof("successfully initialized connector")
+			if OnConnected != nil {
+				go OnConnected()
+			}
 
 			// wait until connection closed
 			cs.conn.Wait()
