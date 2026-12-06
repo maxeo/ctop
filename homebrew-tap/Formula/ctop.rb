@@ -8,20 +8,20 @@
 class Ctop < Formula
   desc "Top-like interface for container metrics"
   homepage "https://github.com/maxeo/ctop"
-  version "0.8.18"
+  version "0.8.19"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
       url "https://github.com/maxeo/ctop/releases/download/v#{version}/ctop-#{version}-darwin-arm64"
-      sha256 "61af8ef578ac6ccf4facade1cb8a5882e000c48e7efab9687f4d23ecdd42aadd"
+      sha256 "6b3d5d8a37bae283e321200491f4a19abff2c80bd64896a49194254c2334bf94"
 
       def install
         bin.install "ctop-#{version}-darwin-arm64" => "ctop"
       end
     else
       url "https://github.com/maxeo/ctop/releases/download/v#{version}/ctop-#{version}-darwin-amd64"
-      sha256 "95fceab50563edeeebf4b5c876addd0d97c6fbb0156941874ca661e999536ed5"
+      sha256 "9f83fc5ee661ec192801bdedf42c91432f6ec3bd649dc1c988545b0f8aa2d0bc"
 
       def install
         bin.install "ctop-#{version}-darwin-amd64" => "ctop"
@@ -32,14 +32,14 @@ class Ctop < Formula
   on_linux do
     if Hardware::CPU.arm?
       url "https://github.com/maxeo/ctop/releases/download/v#{version}/ctop-#{version}-linux-arm64"
-      sha256 "25207ba4450e8ac031f98e724dfe27bb5efc638671df434c70244d1752459d97"
+      sha256 "518a2db1c20fe36bc229e68a6a20f7d67e108d2737efff3ee748e49c29ac0cea"
 
       def install
         bin.install "ctop-#{version}-linux-arm64" => "ctop"
       end
     else
       url "https://github.com/maxeo/ctop/releases/download/v#{version}/ctop-#{version}-linux-amd64"
-      sha256 "5db827c887237630565b63fd20c29cf6d253425f1013b7fb835f0cdd7a328166"
+      sha256 "ef76edaead0edee4a283ea635f7eadb9498132b8fb823f2f4f4585dd9b60d178"
 
       def install
         bin.install "ctop-#{version}-linux-amd64" => "ctop"
