@@ -170,6 +170,8 @@ systemctl --user restart podman.service
 
 With the image: `--volume /run/user/1000/podman/podman.sock:/var/run/docker.sock:ro` in place of the Docker socket.
 
+The shell (<kbd>e</kbd>) goes through the same API socket, so it works with Podman alone, rootless included. On Windows it runs `docker exec`, or `podman exec` when only Podman is installed.
+
 Differences from Docker:
 - Podman sends a stats sample every 5 seconds, so the metrics refresh every 5 s instead of every second.
 - Rootless containers get CPU, memory, I/O and PIDs metrics only on cgroup v2 with the controllers delegated to the user (the default on current distributions); on cgroup v1 Podman has no rootless stats at all.
@@ -207,7 +209,7 @@ Differences from Docker:
 | <kbd>r</kbd> | Reverse container sort order |
 | <kbd>o</kbd> | Open single view |
 | <kbd>l</kbd> | View container logs (<kbd>t</kbd> to show Docker's timestamp) |
-| <kbd>e</kbd> | Exec shell |
+| <kbd>e</kbd> | Exec shell (through the engine API: no `docker` or `podman` CLI needed on Linux and macOS) |
 | <kbd>w</kbd> | Open the lowest published TCP port in a browser (over SSH, the URL is shown instead) |
 | <kbd>c</kbd> | Configure columns below the list (changes show at once) |
 | <kbd>S</kbd> | Save current configuration to file |
