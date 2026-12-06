@@ -1,5 +1,14 @@
 # Release Notes
 
+## v0.8.15 (2026-12-06)
+
+- **Podman support**: with no `DOCKER_HOST`, ctop looks for the Docker socket, the rootless Docker socket, `CONTAINER_HOST` and then the Podman sockets (`$XDG_RUNTIME_DIR/podman/podman.sock`, `/run/user/<uid>/podman/podman.sock`, `/run/podman/podman.sock`), so on a Podman-only host plain `ctop` works. `-connector podman` forces Podman; enable the rootless socket with `systemctl --user enable --now podman.socket`
+- **Podman API differences handled**: removed containers (`remove` events) leave the list, health events in the Podman format are read, and CPU is computed on the real time between two samples (Podman's `system_cpu_usage` made it look far higher than `podman stats`)
+- **Memory matches `docker stats`**: `inactive_file` is subtracted from the usage, for Docker and Podman
+- **I/O on cgroup v2**: block I/O was always 0 because the operation names are lowercase there; now it is read for Docker and Podman
+- **A stopping container keeps its name and ID** in the list instead of showing `-`
+- **install.sh** works on minimal Podman-only hosts (no `awk` needed), recognises `armv8l` and `armhf`, and explains how to enable the Podman socket when it is missing
+
 ## v0.8.14 (2026-11-17)
 
 - **Ctrl+C works like Esc** in every view: it goes back one level (closes the search, the selection, the detail view, the log or single view, the full key help) and quits ctop from the container list. It used to quit ctop from any view
