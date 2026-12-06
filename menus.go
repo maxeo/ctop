@@ -384,14 +384,12 @@ func ExecShell() MenuFn {
 		return nil
 	}
 
-	// Suspend TUI — release terminal for interactive shell
-	ui.Close()
-
 	// Execute a login shell directly in the container.
 	// The shell is configurable via --shell flag, CTOP_SHELL env, or config file.
 	shell := config.GetVal("shell")
 
 	// Validate shell against whitelist to prevent arbitrary command execution
+	// (before suspending the TUI: this returns to the menu)
 	if shell != "" && !isAllowedShell(shell) {
 		log.StatusErr(fmt.Errorf("shell not allowed: %s (allowed: sh, bash, zsh, fish, or absolute paths under /bin/ /usr/bin/)", shell))
 		return ContainerMenu
@@ -407,22 +405,36 @@ func ExecShell() MenuFn {
 		execCmd = []string{shell, "-l"}
 	}
 
-	if err := c.Exec(execCmd); err != nil {
+	suspendTUI()
+	err := c.Exec(execCmd)
+	resumeTUI()
+	if err != nil {
 		log.StatusErr(err)
 	}
 
-	// Resume TUI
-	if err := ui.Init(); err != nil {
+	// back to the container menu, which is active again: the status message
+	// shows when it closes
+	return ContainerMenu
+}
+
+// suspendTUI releases the terminal for an interactive program. It closes
+// termbox only, not termui: ui.Init would start a second termbox event poller
+// next to the one still waiting from the first Init. Both share termbox's
+// input buffer, so every key arrived twice afterwards (Esc closed the menu
+// and then quit ctop; "c" cancelled the menu and then opened the columns).
+func suspendTUI() {
+	tm.Close()
+}
+
+// resumeTUI takes the terminal back after suspendTUI and redraws.
+func resumeTUI() {
+	if err := tm.Init(); err != nil {
 		panic(err)
 	}
 	tm.SetInputMode(inputMode)
 	tm.Sync()
 	tm.Clear(tm.ColorDefault, tm.ColorDefault)
-
-	// Hintergrund neu zeichnen bevor das Menü wieder gerendert wird
 	_ = RefreshDisplay()
-
-	return ContainerMenu
 }
 
 func OpenInBrowser() MenuFn {
