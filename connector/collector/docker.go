@@ -1,6 +1,9 @@
 package collector
 
 import (
+	"strings"
+	"time"
+
 	api "github.com/fsouza/go-dockerclient"
 	"github.com/maxeo/ctop/models"
 )
@@ -15,6 +18,14 @@ type Docker struct {
 	done       chan bool
 	lastCpu    float64
 	lastSysCpu float64
+	lastRead   time.Time
+
+	// CPUFromWallClock computes the CPU share from the time between two
+	// samples instead of system_cpu_usage. Podman's compatible API reports
+	// there the CPU time the whole host spent busy, not its capacity as
+	// Docker does, so the share would be of the busy time: a lone busy
+	// container would show up to 100% on an otherwise idle host.
+	CPUFromWallClock bool
 }
 
 func NewDocker(client *api.Client, id string) *Docker {
@@ -87,14 +98,23 @@ func (c *Docker) ReadCPU(stats *api.Stats) {
 	syscpudiff := system - c.lastSysCpu
 
 	c.NCpus = ncpus
-	c.CPUUtil = percent(cpudiff, syscpudiff)
+	if c.CPUFromWallClock {
+		c.CPUUtil = 0
+		if !c.lastRead.IsZero() && stats.Read.After(c.lastRead) && ncpus > 0 {
+			capacity := float64(stats.Read.Sub(c.lastRead).Nanoseconds()) * float64(ncpus)
+			c.CPUUtil = percent(cpudiff, capacity)
+		}
+		c.lastRead = stats.Read
+	} else {
+		c.CPUUtil = percent(cpudiff, syscpudiff)
+	}
 	c.lastCpu = total
 	c.lastSysCpu = system
 	c.Pids = int(stats.PidsStats.Current)
 }
 
 func (c *Docker) ReadMem(stats *api.Stats) {
-	c.MemUsage = int64(stats.MemoryStats.Usage - stats.MemoryStats.Stats.Cache)
+	c.MemUsage = int64(memUsage(stats))
 	c.MemLimit = int64(stats.MemoryStats.Limit)
 	c.MemPercent = percent(float64(c.MemUsage), float64(c.MemLimit))
 }
@@ -111,12 +131,32 @@ func (c *Docker) ReadNet(stats *api.Stats) {
 func (c *Docker) ReadIO(stats *api.Stats) {
 	var read, write int64
 	for _, blk := range stats.BlkioStats.IOServiceBytesRecursive {
-		if blk.Op == "Read" {
+		// "Read"/"Write" on cgroup v1, "read"/"write" on cgroup v2
+		if strings.EqualFold(blk.Op, "read") {
 			read += int64(blk.Value)
 		}
-		if blk.Op == "Write" {
+		if strings.EqualFold(blk.Op, "write") {
 			write += int64(blk.Value)
 		}
 	}
 	c.IOBytesRead, c.IOBytesWrite = read, write
+}
+
+// memUsage returns the memory used without the reclaimable page cache, as
+// `docker stats` does: usage minus total_inactive_file on cgroup v1, minus
+// inactive_file on cgroup v2. Podman's compatible API may send no breakdown
+// at all, then usage is already the working set. The old "cache" field is the
+// last resort, for daemons that send nothing else.
+func memUsage(stats *api.Stats) uint64 {
+	usage := stats.MemoryStats.Usage
+	st := stats.MemoryStats.Stats
+	for _, v := range []uint64{st.TotalInactiveFile, st.InactiveFile, st.Cache} {
+		if v > 0 {
+			if v < usage {
+				return usage - v
+			}
+			return usage
+		}
+	}
+	return usage
 }

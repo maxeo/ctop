@@ -12,7 +12,7 @@ Top-like interface for container metrics
 
 `ctop` is a terminal-based monitoring tool for containers. It displays real-time metrics (CPU, memory, network, I/O) for multiple containers in a compact overview as well as a [single container view](_docs/single.md) for detailed inspection.
 
-Supported container runtimes: **Docker** and **runC**.
+Supported container runtimes: **Docker**, **Podman** (rootless or rootful, through its Docker-compatible API) and **runC**.
 
 ### Fork Information
 
@@ -125,9 +125,37 @@ docker run --rm -ti \
   ghcr.io/maxeo/ctop:latest
 ```
 
+### Podman
+
+`ctop` talks to Podman through the Docker-compatible API served by `podman.socket`, so Docker does not need to be installed. Enable the socket once:
+
+```bash
+# rootless: the containers of the current user
+systemctl --user enable --now podman.socket
+# rootful: the containers of root (then run ctop with sudo)
+sudo systemctl enable --now podman.socket
+```
+
+Then just run `ctop`: when there is no Docker socket, it finds the Podman one on its own (`$XDG_RUNTIME_DIR/podman/podman.sock` or `/run/user/<uid>/podman/podman.sock` for rootless, `/run/podman/podman.sock` for root). To choose Podman explicitly, also on a host that has Docker too:
+
+```bash
+ctop -connector podman
+# or point to the socket
+CONTAINER_HOST=unix:///run/user/1000/podman/podman.sock ctop
+```
+
+For a rootless setup on a machine without a login session (e.g. a Raspberry Pi reached over ssh), `loginctl enable-linger <user>` keeps the user's socket and containers running after logout.
+
+With the image: `--volume /run/user/1000/podman/podman.sock:/var/run/docker.sock:ro` in place of the Docker socket.
+
+Differences from Docker:
+- Podman sends a stats sample every 5 seconds, so the metrics refresh every 5 s instead of every second.
+- Rootless containers get CPU, memory, I/O and PIDs metrics only on cgroup v2 with the controllers delegated to the user (the default on current distributions); on cgroup v1 Podman has no rootless stats at all.
+- Health checks run from systemd timers: without systemd (e.g. Podman inside a container) the health stays `starting`.
+
 ## Usage
 
-`ctop` requires no arguments and uses Docker host variables by default. See [connectors](_docs/connectors.md) for further configuration options.
+`ctop` requires no arguments and uses Docker host variables by default, falling back to a Podman socket when Docker is not there. See [connectors](_docs/connectors.md) for further configuration options.
 
 ### Options
 
@@ -140,7 +168,7 @@ docker run --rm -ti \
 | `-r` | Reverse container sort order |
 | `-s` | Select initial container sort field |
 | `-v` | Output version information and exit |
-| `--connector` | Select container connector (`docker`, `runc`) |
+| `--connector` | Select container connector (`docker`, `podman`, `runc`) |
 | `--shell` | Shell for container exec (default: `/bin/sh`, also via `CTOP_SHELL` env) |
 
 ### Keybindings
@@ -241,7 +269,8 @@ ctop/
 ├── menus.go                 # TUI menus (container, filter, sort)
 ├── config/                  # Configuration management (TOML)
 ├── connector/               # Container runtime abstractions
-│   ├── docker.go            # Docker connector
+│   ├── docker.go            # Docker and Podman connector (Docker-compatible API)
+│   ├── endpoint.go          # Docker / Podman socket discovery
 │   ├── runc.go              # runC connector (Linux only)
 │   ├── mock.go              # Mock connector (development)
 │   ├── collector/           # Metrics collectors
@@ -276,7 +305,8 @@ CTOP_DEBUG_FILE=/path # Additionally write log output to file
 
 | Connector | Environment Variable | Default |
 |-----------|---------------------|---------|
-| Docker | `DOCKER_HOST` | `unix://var/run/docker.sock` |
+| Docker | `DOCKER_HOST` | `unix://var/run/docker.sock`, then a Podman socket |
+| Podman | `CONTAINER_HOST`, `DOCKER_HOST` | `$XDG_RUNTIME_DIR/podman/podman.sock`, `/run/podman/podman.sock` |
 | runC | `RUNC_ROOT` | `/run/runc` (must be under `/run` or `/var/run`) |
 | runC | `RUNC_SYSTEMD_CGROUP` | (disabled) |
 
