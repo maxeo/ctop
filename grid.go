@@ -1,11 +1,14 @@
 package main
 
 import (
+	"errors"
+	"fmt"
 	"strings"
 	"time"
 
 	ui "github.com/gizak/termui"
 	"github.com/maxeo/ctop/config"
+	"github.com/maxeo/ctop/connector"
 	"github.com/maxeo/ctop/cwidgets"
 	"github.com/maxeo/ctop/widgets"
 	"github.com/maxeo/ctop/widgets/menu"
@@ -17,9 +20,16 @@ func ShowConnError(err error) (exit bool) {
 	ui.DefaultEvtStream.ResetHandlers()
 	defer ui.DefaultEvtStream.ResetHandlers()
 
+	// one line per state: a connection attempt in progress keeps updating
+	// its own line (endpoint, seconds waited) instead of adding a new one
+	// every second; a real error is added once, with its cause
 	setErr := func(err error) {
-		errView.Append(err.Error())
-		errView.Append("attempting to reconnect...")
+		key := err.Error()
+		var ce *connector.ConnectingError
+		if errors.As(err, &ce) {
+			key = fmt.Sprintf("connecting %v", ce.Start)
+		}
+		errView.Set(key, err.Error())
 		ui.Render(errView)
 	}
 

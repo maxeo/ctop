@@ -63,7 +63,6 @@ func read(c *Docker, st *api.Stats) {
 
 func TestReadPodmanStats(t *testing.T) {
 	c := NewDocker(nil, "aaa")
-	c.CPUFromWallClock = true
 	read(c, decodeStats(t, podmanStats1))
 	if c.CPUUtil != 0 {
 		t.Errorf("first sample cpu = %d%%, want 0", c.CPUUtil)

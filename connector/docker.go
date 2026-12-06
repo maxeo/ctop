@@ -47,7 +47,6 @@ type Docker struct {
 	statuses     chan StatusUpdate
 	closed       chan struct{}
 	lock         sync.RWMutex
-	podman       bool // the engine is Podman, via its Docker-compatible API
 }
 
 // NewDocker connects to Docker, or to the Docker-compatible API of Podman
@@ -63,11 +62,18 @@ func newClient(kind string) (*api.Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	var client *api.Client
 	if endpoint == "" {
-		return api.NewClientFromEnv()
+		client, err = api.NewClientFromEnv()
+	} else {
+		client, err = api.NewClient(endpoint)
 	}
-	log.Infof("%s-connector endpoint: %s", kind, endpoint)
-	return api.NewClient(endpoint)
+	if err != nil {
+		return nil, err
+	}
+	log.Infof("%s-connector endpoint: %s", kind, client.Endpoint())
+	setConnecting(client.Endpoint())
+	return client, nil
 }
 
 func newDockerAPI(kind string) (Connector, error) {
@@ -84,21 +90,15 @@ func newDockerAPI(kind string) (Connector, error) {
 		lock:         sync.RWMutex{},
 	}
 
-	// query info as pre-flight healthcheck
-	info, err := client.Info()
-	if err != nil {
+	// pre-flight healthcheck: /_ping, not /info. Podman answers /info (and
+	// /version) by running "podman info", which execs the OCI runtime and
+	// conmon to read their versions: tens of seconds on a Raspberry Pi Zero,
+	// on top of the start of the API service by socket activation.
+	start := time.Now()
+	if err := client.Ping(); err != nil {
 		return nil, err
 	}
-
-	log.Debugf("docker-connector ID: %s", info.ID)
-	log.Debugf("docker-connector Driver: %s", info.Driver)
-	log.Debugf("docker-connector Images: %d", info.Images)
-	log.Debugf("docker-connector Name: %s", info.Name)
-	log.Debugf("docker-connector ServerVersion: %s", info.ServerVersion)
-	cm.podman = isPodman(client)
-	if cm.podman {
-		log.Infof("%s-connector: the engine is Podman %s", kind, info.ServerVersion)
-	}
+	log.Infof("%s-connector: engine answered in %s", kind, time.Since(start).Round(time.Millisecond))
 
 	go cm.Loop()
 	go cm.LoopStatuses()
@@ -146,16 +146,6 @@ func (cm *Docker) watchEvents() {
 	}
 	log.Info("docker event listener exited")
 	close(cm.closed)
-}
-
-// isPodman tells Podman from Docker: its /version lists a "Podman Engine"
-// component.
-func isPodman(client *api.Client) bool {
-	v, err := client.Version()
-	if err != nil {
-		return false
-	}
-	return strings.Contains(v.Get("Components"), "Podman Engine")
 }
 
 type eventOp int
@@ -372,7 +362,6 @@ func (cm *Docker) MustGet(id string) *container.Container {
 	if !ok {
 		// create collector
 		collector := collector.NewDocker(cm.client, id)
-		collector.CPUFromWallClock = cm.podman
 		// create manager
 		manager := manager.NewDocker(cm.client, id)
 		// create container

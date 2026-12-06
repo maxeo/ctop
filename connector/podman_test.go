@@ -47,18 +47,22 @@ func TestClassifyEvent(t *testing.T) {
 // fakePodman serves the parts of the Docker-compatible API of Podman that
 // the connector uses, with the payload shapes Podman sends.
 type fakePodman struct {
-	events chan string
-	done   chan struct{}
+	events    chan string
+	done      chan struct{}
+	pingDelay time.Duration // a service still starting (socket activation)
 }
 
 func (f *fakePodman) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Podman also accepts a /v1.41 style prefix; the client sends none here
 	p := r.URL.Path
 	switch {
-	case p == "/info":
-		fmt.Fprint(w, `{"ID":"","Name":"pizero","ServerVersion":"5.4.2","Driver":"overlay","Images":2}`)
-	case p == "/version":
-		fmt.Fprint(w, `{"Components":[{"Name":"Podman Engine","Version":"5.4.2","Details":{"APIVersion":"5.4.2"}}],"Version":"5.4.2","ApiVersion":"1.41","MinAPIVersion":"1.24","Os":"linux","Arch":"arm"}`)
+	case p == "/_ping":
+		time.Sleep(f.pingDelay)
+		w.Header().Set("Libpod-API-Version", "5.4.2")
+		fmt.Fprint(w, "OK")
+	case p == "/info", p == "/version":
+		// slow on Podman (runs "podman info"): the connector must not need them
+		w.WriteHeader(http.StatusInternalServerError)
 	case p == "/containers/json":
 		fmt.Fprint(w, `[
 			{"Id":"aaa","Names":["/web"],"Image":"nginx","State":"exited","Status":"Exited (0)"},
@@ -99,7 +103,9 @@ func (f *fakePodman) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func TestPodmanConnector(t *testing.T) {
-	fake := &fakePodman{events: make(chan string, 4), done: make(chan struct{})}
+	// the first answer comes late, like a Podman service started by socket
+	// activation on a slow device: the connector must wait, not fail
+	fake := &fakePodman{events: make(chan string, 4), done: make(chan struct{}), pingDelay: 2 * time.Second}
 	srv := httptest.NewServer(fake)
 	// the client hijacks the events connection: end it before Close
 	defer func() {
@@ -122,9 +128,6 @@ func TestPodmanConnector(t *testing.T) {
 		}
 		return true
 	})
-	if !conn.(*Docker).podman {
-		t.Error("Podman engine not detected")
-	}
 	c, ok := conn.Get("aaa")
 	if !ok {
 		t.Fatal("container aaa not found")
