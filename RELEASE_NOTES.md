@@ -1,5 +1,10 @@
 # Release Notes
 
+## v0.8.19 (2026-12-06)
+
+- **No empty error box on a slow start**: when the first connection took a moment (e.g. Podman's socket-activated service starting cold), ctop showed an empty "ctop - error" box; its first frame skipped every line. Now the connection line (endpoint and seconds waited) shows from the first frame, under the title "ctop - connecting"; "ctop - error" is kept for real errors
+- **No flash of the connecting screen**: a first connection gets 2 seconds before that screen shows, so a cold start of a second or two goes straight to the list, and the list appears as soon as the connection is up instead of on the next refresh
+
 ## v0.8.18 (2026-12-06)
 
 - **Container menu works after the shell**: after leaving the shell (`e`) every key arrived twice, so Esc closed the menu and then quit ctop, and `c` cancelled the menu and then opened the columns menu. Now the menu is active again and gets each key once (Docker and Podman)
