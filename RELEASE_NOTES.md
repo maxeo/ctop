@@ -1,5 +1,12 @@
 # Release Notes
 
+## v0.8.16 (2026-12-06)
+
+- **`ctop update`**: updates ctop to the latest release with the official installer (`install.sh`, or `install.ps1` on Windows) in the directory of the running binary; `ctop update --check` only tells whether a newer release exists. When the directory is not writable (e.g. `/usr/local/bin`) it says how to rerun it with `sudo`, without asking for a password
+- **Faster start with Podman on small devices**: the connection check uses `/_ping` instead of `/info`, which Podman answers by running `podman info` (tens of seconds on a Raspberry Pi Zero)
+- **Clearer connection screen**: one line with the endpoint and the seconds waited (and, for Podman, that the service is being started by socket activation) instead of "connecting" / "attempting to reconnect..." every second; a failed connection shows its cause
+- **No crash on a 0x0 terminal**: the error view keeps a minimum size
+
 ## v0.8.15 (2026-12-06)
 
 - **Podman support**: with no `DOCKER_HOST`, ctop looks for the Docker socket, the rootless Docker socket, `CONTAINER_HOST` and then the Podman sockets (`$XDG_RUNTIME_DIR/podman/podman.sock`, `/run/user/<uid>/podman/podman.sock`, `/run/podman/podman.sock`), so on a Podman-only host plain `ctop` works. `-connector podman` forces Podman; enable the rootless socket with `systemctl --user enable --now podman.socket`
