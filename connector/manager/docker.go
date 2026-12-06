@@ -2,8 +2,7 @@ package manager
 
 import (
 	"fmt"
-	"os"
-	"os/exec"
+	"time"
 
 	api "github.com/fsouza/go-dockerclient"
 )
@@ -20,17 +19,25 @@ func NewDocker(client *api.Client, id string) *Docker {
 	}
 }
 
-func (dc *Docker) Exec(cmd []string) error {
-	// Use "--" to prevent container ID/name from being interpreted as flags
-	args := []string{"exec", "-it", "--", dc.id}
-	args = append(args, cmd...)
+// Exec runs cmd in the container with a terminal: through the engine API
+// (exec_unix.go), so it works with Docker and Podman without their CLI, or
+// with the docker/podman CLI on Windows (exec_windows.go).
+func (dc *Docker) Exec(cmd []string) error { return dc.exec(cmd) }
 
-	execCmd := exec.Command("docker", args...)
-	execCmd.Stdin = os.Stdin
-	execCmd.Stdout = os.Stdout
-	execCmd.Stderr = os.Stderr
-
-	return execCmd.Run()
+// execExitError turns the exit code of an exec into an error when it means
+// that the command could not run: 126 or 127 right away. After a longer
+// session they are just the status of the last command typed in the shell.
+func execExitError(cmd []string, code int, ran time.Duration) error {
+	if ran >= time.Second {
+		return nil
+	}
+	switch code {
+	case 126:
+		return fmt.Errorf("cannot run %s in the container (exit code 126)", cmd[0])
+	case 127:
+		return fmt.Errorf("%s not found in the container (exit code 127)", cmd[0])
+	}
+	return nil
 }
 
 func (dc *Docker) Start() error {
