@@ -35,6 +35,10 @@ var (
 func main() {
 	defer panicExit()
 
+	if len(os.Args) > 1 && os.Args[1] == "update" {
+		os.Exit(runUpdate(os.Args[2:]))
+	}
+
 	// parse command line arguments
 	var (
 		versionFlag     = flag.Bool("v", false, "output version information and exit")
@@ -153,6 +157,7 @@ func panicExit() {
 var helpMsg = `ctop - interactive container viewer
 
 usage: ctop [options]
+       ctop update [--check]   update to the latest release (--check: only tell)
 
 options:
 `
