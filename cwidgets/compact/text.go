@@ -20,6 +20,12 @@ func (w *MetaCol) SetMeta(m models.Meta) {
 	w.setText(m.Get(w.metaName))
 }
 
+// Reset keeps the value: Reset runs when the metrics stream of a container
+// ends, i.e. when it stops, and the metadata of a stopped container (name,
+// id...) is still valid. Clearing it raced with the SetMeta of the new state
+// and could leave a stopped container without a name.
+func (w *MetaCol) Reset() {}
+
 func NewNameCol() CompactCol {
 	c := &MetaCol{NewTextCol("NAME"), "name"}
 	c.fWidth = 30
@@ -98,6 +104,9 @@ func NewUptimeCol() CompactCol {
 	return &UptimeCol{NewTextCol("UPTIME")}
 }
 
+// Reset keeps the value, as MetaCol does
+func (w *UptimeCol) Reset() {}
+
 func (w *UptimeCol) SetMeta(m models.Meta) {
 	w.Text = m.Get("uptime")
 }
@@ -111,6 +120,9 @@ func NewHealthCol() CompactCol {
 	c.fWidth = 10
 	return c
 }
+
+// Reset keeps the value, as MetaCol does
+func (w *HealthCol) Reset() {}
 
 func (w *HealthCol) SetMeta(m models.Meta) {
 	val := m.Get("health")
@@ -139,6 +151,9 @@ func NewRestartsCol() CompactCol {
 	c.fWidth = 8
 	return c
 }
+
+// Reset keeps the value, as MetaCol does
+func (w *RestartsCol) Reset() {}
 
 func (w *RestartsCol) SetMeta(m models.Meta) {
 	val := m.Get("restarts")

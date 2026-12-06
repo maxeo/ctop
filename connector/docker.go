@@ -17,11 +17,18 @@ import (
 	"github.com/maxeo/ctop/container"
 )
 
-func init() { enabled["docker"] = NewDocker }
+func init() {
+	enabled["docker"] = NewDocker
+	enabled["podman"] = NewPodman
+}
 
+// container events that change the state; "died" and "restart" come from
+// Podman, which otherwise speaks the Docker names on its compatible API
 var actionToStatus = map[string]string{
 	"start":   "running",
+	"restart": "running",
 	"die":     "exited",
+	"died":    "exited",
 	"stop":    "exited",
 	"pause":   "paused",
 	"unpause": "running",
@@ -40,11 +47,31 @@ type Docker struct {
 	statuses     chan StatusUpdate
 	closed       chan struct{}
 	lock         sync.RWMutex
+	podman       bool // the engine is Podman, via its Docker-compatible API
 }
 
-func NewDocker() (Connector, error) {
-	// init docker client
-	client, err := api.NewClientFromEnv()
+// NewDocker connects to Docker, or to the Docker-compatible API of Podman
+// when no Docker socket is found (see resolveEndpoint).
+func NewDocker() (Connector, error) { return newDockerAPI("docker") }
+
+// NewPodman connects to the Docker-compatible API of Podman
+// (podman.socket), rootless or rootful.
+func NewPodman() (Connector, error) { return newDockerAPI("podman") }
+
+func newClient(kind string) (*api.Client, error) {
+	endpoint, err := resolveEndpoint(kind, systemEndpointEnv())
+	if err != nil {
+		return nil, err
+	}
+	if endpoint == "" {
+		return api.NewClientFromEnv()
+	}
+	log.Infof("%s-connector endpoint: %s", kind, endpoint)
+	return api.NewClient(endpoint)
+}
+
+func newDockerAPI(kind string) (Connector, error) {
+	client, err := newClient(kind)
 	if err != nil {
 		return nil, err
 	}
@@ -68,6 +95,10 @@ func NewDocker() (Connector, error) {
 	log.Debugf("docker-connector Images: %d", info.Images)
 	log.Debugf("docker-connector Name: %s", info.Name)
 	log.Debugf("docker-connector ServerVersion: %s", info.ServerVersion)
+	cm.podman = isPodman(client)
+	if cm.podman {
+		log.Infof("%s-connector: the engine is Podman %s", kind, info.ServerVersion)
+	}
 
 	go cm.Loop()
 	go cm.LoopStatuses()
@@ -83,52 +114,98 @@ func (cm *Docker) Wait() struct{} { return <-cm.closed }
 func (cm *Docker) watchEvents() {
 	log.Info("docker event listener starting")
 	events := make(chan *api.APIEvents)
+	// events are filtered here rather than by the daemon: Podman names some
+	// of them differently ("remove" for "destroy", health_status without the
+	// status in the action)
 	opts := api.EventsOptions{Filters: map[string][]string{
-		"type":  {"container"},
-		"event": {"create", "rename", "start", "health_status", "pause", "unpause", "stop", "die", "destroy"},
-	},
-	}
+		"type": {"container"},
+	}}
 	if err := cm.client.AddEventListenerWithOptions(opts, events); err != nil {
 		log.Errorf("failed to add event listener: %v", err)
 		return
 	}
 
 	for e := range events {
-		actionName := e.Action
-		switch actionName {
-		// most frequent event is a health checks
-		case "health_status: healthy", "health_status: unhealthy":
-			sepIdx := strings.Index(actionName, ": ")
-			healthStatus := e.Action[sepIdx+2:]
-			if log.IsDebugEnabled() {
-				log.Debugf("handling docker event: action=health_status id=%s %s", e.ID, healthStatus)
-			}
-			cm.statuses <- StatusUpdate{e.ID, "health", healthStatus}
-		// "rename" matters for `docker compose up`: it creates the new container
-		// under a temporary "<old id>_<name>" name and renames it afterwards
-		case "create", "rename":
-			if log.IsDebugEnabled() {
-				log.Debugf("handling docker event: action=%s id=%s", actionName, e.ID)
-			}
+		ev := classifyEvent(e)
+		if ev.op == eventIgnore {
+			continue
+		}
+		if log.IsDebugEnabled() {
+			log.Debugf("handling container event: action=%s id=%s %s", e.Action, e.ID, ev.value)
+		}
+		switch ev.op {
+		case eventHealth:
+			cm.statuses <- StatusUpdate{e.ID, "health", ev.value}
+		case eventStatus:
+			cm.statuses <- StatusUpdate{e.ID, "status", ev.value}
+		case eventRefresh:
 			cm.needsRefresh <- e.ID
-		case "destroy":
-			if log.IsDebugEnabled() {
-				log.Debugf("handling docker event: action=destroy id=%s", e.ID)
-			}
+		case eventDelete:
 			cm.delByID(e.ID)
-		default:
-			// check if this action changes status e.g. start -> running
-			status := actionToStatus[actionName]
-			if status != "" {
-				if log.IsDebugEnabled() {
-					log.Debugf("handling docker event: action=%s id=%s %s", actionName, e.ID, status)
-				}
-				cm.statuses <- StatusUpdate{e.ID, "status", status}
-			}
 		}
 	}
 	log.Info("docker event listener exited")
 	close(cm.closed)
+}
+
+// isPodman tells Podman from Docker: its /version lists a "Podman Engine"
+// component.
+func isPodman(client *api.Client) bool {
+	v, err := client.Version()
+	if err != nil {
+		return false
+	}
+	return strings.Contains(v.Get("Components"), "Podman Engine")
+}
+
+type eventOp int
+
+const (
+	eventIgnore  eventOp = iota
+	eventHealth          // value: new health status
+	eventStatus          // value: new state
+	eventRefresh         // inspect the container again
+	eventDelete          // the container is gone
+)
+
+type containerEvent struct {
+	op    eventOp
+	value string
+}
+
+// classifyEvent maps a container event of Docker or of the Docker-compatible
+// API of Podman to what ctop does with it.
+func classifyEvent(e *api.APIEvents) containerEvent {
+	if e.Type != "" && e.Type != "container" {
+		return containerEvent{}
+	}
+	action := e.Action
+	if action == "" {
+		action = e.Status
+	}
+	switch {
+	// Docker: "health_status: healthy", the most frequent event
+	case strings.HasPrefix(action, "health_status: "):
+		return containerEvent{eventHealth, strings.TrimPrefix(action, "health_status: ")}
+	// Podman: "health_status", the status is an attribute
+	case action == "health_status":
+		if h := e.Actor.Attributes["health_status"]; h != "" {
+			return containerEvent{eventHealth, h}
+		}
+		return containerEvent{}
+	// "rename" matters for `docker compose up`: it creates the new container
+	// under a temporary "<old id>_<name>" name and renames it afterwards
+	case action == "create", action == "rename":
+		return containerEvent{op: eventRefresh}
+	// "remove" is the Podman name of "destroy"
+	case action == "destroy", action == "remove":
+		return containerEvent{op: eventDelete}
+	}
+	// check if this action changes status e.g. start -> running
+	if status := actionToStatus[action]; status != "" {
+		return containerEvent{eventStatus, status}
+	}
+	return containerEvent{}
 }
 
 func portsFormat(ports map[api.Port][]api.PortBinding) string {
@@ -295,6 +372,7 @@ func (cm *Docker) MustGet(id string) *container.Container {
 	if !ok {
 		// create collector
 		collector := collector.NewDocker(cm.client, id)
+		collector.CPUFromWallClock = cm.podman
 		// create manager
 		manager := manager.NewDocker(cm.client, id)
 		// create container

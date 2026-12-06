@@ -62,7 +62,7 @@ The `VERSION` file is the single source of truth. `main.go` reads its value via 
 `connector/main.go` defines a registry: each backend calls `init() { enabled["name"] = NewX }`. `ByName(name)` wraps the constructor in a `ConnectorSuper` which handles reconnect loops — the TUI layer only sees `ConnectorSuper.Get()` returning `(Connector, error)`. A connector must implement `All() container.Containers`, `Get(id) (*container.Container, bool)`, `Wait() struct{}`.
 
 Backends:
-- `connector/docker.go` — Docker via `fsouza/go-dockerclient` (+ its transitive `docker/docker`). Cross-platform.
+- `connector/docker.go` — Docker via `fsouza/go-dockerclient` (+ its transitive `docker/docker`). Cross-platform. Also registered as `podman`: same code over Podman's Docker-compatible API. `connector/endpoint.go` picks the socket (Docker first, then rootless/rootful Podman); `isPodman` (from `/version` components) switches the collector to wall-clock CPU, because Podman's `system_cpu_usage` is host busy time, not capacity. Podman event names differ (`remove`, `died`, `health_status` + attribute): see `classifyEvent`. Live check against a real engine: `go test -tags live -run TestLive -v ./connector/`.
 - `connector/runc.go` — runC via `github.com/opencontainers/runc/libcontainer` **v1.4+ API** (`libcontainer.Load(root, id)`, no Factory). Linux-only. cgroup stats come from `github.com/opencontainers/cgroups` (extracted from runc in v1.2+).
 - `connector/mock.go` — synthetic data for `run-dev`. Used when `CTOP_CONNECTOR=mock` or similar.
 

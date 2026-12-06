@@ -5,6 +5,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/maxeo/ctop/master/install.sh | sh -s -- --version 0.8.9 --dir ~/.local/bin
 #
 # POSIX sh; needs curl or wget. Works on Linux (amd64, arm64, armv6/armv7) and macOS.
+# Docker is not needed: ctop also works with Podman alone (see the README).
 set -eu
 
 REPO="maxeo/ctop"
@@ -140,7 +141,8 @@ if [ -z "$ARCH" ]; then
 	case "$(uname -m)" in
 	x86_64 | amd64) ARCH=amd64 ;;
 	aarch64 | arm64) ARCH=arm64 ;;
-	armv7* | armv6*) ARCH=arm ;;
+	# armv6 build: runs on armv6 (Raspberry Pi Zero/1) and armv7/armv8l too
+	armv6* | armv7* | armv8l | armhf | arm) ARCH=arm ;;
 	*) die "unsupported architecture: $(uname -m) (override with --arch)" ;;
 	esac
 fi
@@ -184,7 +186,13 @@ echo "downloading $BASE/$FILE"
 download "$BASE/$FILE" "$TMP/ctop" || die "download failed: $BASE/$FILE"
 
 if [ "$VERIFY" -eq 1 ]; then
-	expected=$(fetch "$BASE/sha256sums.txt" 2>/dev/null | awk -v f="$FILE" '$2 == f || $2 == "*" f { print $1 }' || true)
+	# plain sh, no awk: minimal systems (e.g. a Podman-only host image) lack it
+	expected=$(fetch "$BASE/sha256sums.txt" 2>/dev/null | while read -r sum name _; do
+		if [ "$name" = "$FILE" ] || [ "$name" = "*$FILE" ]; then
+			echo "$sum"
+			break
+		fi
+	done || true)
 	actual=$(sha256 "$TMP/ctop")
 	if [ -z "$expected" ]; then
 		die "$FILE is not listed in $BASE/sha256sums.txt, so it cannot be verified (--no-verify installs it anyway)"
@@ -208,3 +216,19 @@ case ":$PATH:" in
 *":$DIR:"*) ;;
 *) echo "note: $DIR is not in PATH" ;;
 esac
+
+# Podman without Docker: ctop needs the API socket of podman.socket
+if [ "$OS" = linux ] && command -v podman >/dev/null 2>&1 && [ ! -S /var/run/docker.sock ]; then
+	uid=$(id -u)
+	if [ "$uid" -eq 0 ]; then
+		sock=/run/podman/podman.sock
+		enable="systemctl enable --now podman.socket"
+	else
+		sock="${XDG_RUNTIME_DIR:-/run/user/$uid}/podman/podman.sock"
+		enable="systemctl --user enable --now podman.socket"
+	fi
+	if [ ! -S "$sock" ]; then
+		echo "note: Podman found but its API socket $sock is missing; enable it with:"
+		echo "  $enable"
+	fi
+fi
