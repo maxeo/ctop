@@ -1,5 +1,10 @@
 # Release Notes
 
+## v0.8.18 (2026-12-06)
+
+- **Container menu works after the shell**: after leaving the shell (`e`) every key arrived twice, so Esc closed the menu and then quit ctop, and `c` cancelled the menu and then opened the columns menu. Now the menu is active again and gets each key once (Docker and Podman)
+- **No false Podman socket note under sudo**: `sudo ctop update` (or `install.sh` under sudo) looked only at root's `/run/podman/podman.sock`; it now checks the socket of the user who ran sudo, stays quiet when any usable Podman socket exists, and `ctop update` skips first-install notes altogether
+
 ## v0.8.17 (2026-12-06)
 
 - **Container shell works with Podman alone**: the shell key (`e`) goes through the exec API on the socket ctop is connected to, instead of running `docker exec`, so it no longer fails with `exec: "docker": executable file not found` on hosts without the docker CLI (Docker and Podman, rootless included). The terminal size follows resizes. On Windows it runs `docker exec`, or `podman exec` when only Podman is installed, with a clear message if neither is there
