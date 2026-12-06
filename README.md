@@ -62,6 +62,17 @@ curl -fsSL https://raw.githubusercontent.com/maxeo/ctop/master/install.sh | sh -
 
 > If `ctop` lives in `/usr/bin` and comes from a package manager (apt, snap, brew), uninstall it there instead: the next package update would overwrite the file again.
 
+### Update with `ctop update`
+
+An installed `ctop` updates itself to the latest release:
+
+```bash
+ctop update           # download and install the latest release, if newer
+ctop update --check   # only tell whether a newer release exists
+```
+
+It runs the official installer (`install.sh`, or `install.ps1` on Windows) on the running binary, symlinks resolved, so it stays where it is. When that directory is not writable (e.g. `/usr/local/bin`), it stops and says how to run it again with `sudo`; it never asks for a password itself. A Homebrew install is left to `brew upgrade`.
+
 ### Install or update with `install.ps1` (Windows)
 
 The same for Windows, in PowerShell (Windows PowerShell 5.1 or PowerShell 7), without administrator rights: downloads `ctop-<version>-windows-amd64.exe` (Windows on ARM runs it through emulation), verifies its SHA256 checksum, installs it as `ctop.exe` where it already is (otherwise `%LOCALAPPDATA%\Programs\ctop`) and adds that folder to the user's `PATH`. A running `ctop.exe` is replaced too.
@@ -146,6 +157,17 @@ CONTAINER_HOST=unix:///run/user/1000/podman/podman.sock ctop
 
 For a rootless setup on a machine without a login session (e.g. a Raspberry Pi reached over ssh), `loginctl enable-linger <user>` keeps the user's socket and containers running after logout.
 
+On slow devices (e.g. a Raspberry Pi Zero) the first connection can take up to a minute: socket activation starts `podman system service` only then, and it stops again after 5 idle seconds. ctop waits and shows how long it has been waiting. To skip that wait every time, you can keep the service running:
+
+```bash
+systemctl --user edit podman.service
+# add:
+#   [Service]
+#   ExecStart=
+#   ExecStart=/usr/bin/podman $LOGGING system service --time=0
+systemctl --user restart podman.service
+```
+
 With the image: `--volume /run/user/1000/podman/podman.sock:/var/run/docker.sock:ro` in place of the Docker socket.
 
 Differences from Docker:
@@ -168,6 +190,7 @@ Differences from Docker:
 | `-r` | Reverse container sort order |
 | `-s` | Select initial container sort field |
 | `-v` | Output version information and exit |
+| `update [--check]` | Update to the latest release (`--check`: only tell whether one exists), see above |
 | `--connector` | Select container connector (`docker`, `podman`, `runc`) |
 | `--shell` | Shell for container exec (default: `/bin/sh`, also via `CTOP_SHELL` env) |
 
@@ -264,6 +287,7 @@ make image        # Builds local ctop:latest image
 ```
 ctop/
 ├── main.go                  # Entry point, CLI flags
+├── update.go                # "ctop update": self-update with the official installer
 ├── grid.go                  # Main UI grid controller
 ├── cursor.go                # Grid cursor / navigation
 ├── menus.go                 # TUI menus (container, filter, sort)

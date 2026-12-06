@@ -19,13 +19,6 @@ type Docker struct {
 	lastCpu    float64
 	lastSysCpu float64
 	lastRead   time.Time
-
-	// CPUFromWallClock computes the CPU share from the time between two
-	// samples instead of system_cpu_usage. Podman's compatible API reports
-	// there the CPU time the whole host spent busy, not its capacity as
-	// Docker does, so the share would be of the busy time: a lone busy
-	// container would show up to 100% on an otherwise idle host.
-	CPUFromWallClock bool
 }
 
 func NewDocker(client *api.Client, id string) *Docker {
@@ -98,16 +91,22 @@ func (c *Docker) ReadCPU(stats *api.Stats) {
 	syscpudiff := system - c.lastSysCpu
 
 	c.NCpus = ncpus
-	if c.CPUFromWallClock {
-		c.CPUUtil = 0
-		if !c.lastRead.IsZero() && stats.Read.After(c.lastRead) && ncpus > 0 {
-			capacity := float64(stats.Read.Sub(c.lastRead).Nanoseconds()) * float64(ncpus)
-			c.CPUUtil = percent(cpudiff, capacity)
-		}
-		c.lastRead = stats.Read
-	} else {
+	// The share of the host's CPU capacity comes from the time between two
+	// samples (times the CPUs) rather than from system_cpu_usage: Docker
+	// reports there the capacity, which gives the same result, but Podman
+	// reports the time the whole host spent busy, so a lone busy container
+	// would show up to 100% on an otherwise idle host. system_cpu_usage is
+	// the fallback for samples without a timestamp.
+	switch {
+	case stats.Read.IsZero() || ncpus == 0:
 		c.CPUUtil = percent(cpudiff, syscpudiff)
+	case !c.lastRead.IsZero() && stats.Read.After(c.lastRead):
+		capacity := float64(stats.Read.Sub(c.lastRead).Nanoseconds()) * float64(ncpus)
+		c.CPUUtil = percent(cpudiff, capacity)
+	default:
+		c.CPUUtil = 0 // first sample: nothing to compare with
 	}
+	c.lastRead = stats.Read
 	c.lastCpu = total
 	c.lastSysCpu = system
 	c.Pids = int(stats.PidsStats.Current)

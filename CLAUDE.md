@@ -62,7 +62,7 @@ The `VERSION` file is the single source of truth. `main.go` reads its value via 
 `connector/main.go` defines a registry: each backend calls `init() { enabled["name"] = NewX }`. `ByName(name)` wraps the constructor in a `ConnectorSuper` which handles reconnect loops — the TUI layer only sees `ConnectorSuper.Get()` returning `(Connector, error)`. A connector must implement `All() container.Containers`, `Get(id) (*container.Container, bool)`, `Wait() struct{}`.
 
 Backends:
-- `connector/docker.go` — Docker via `fsouza/go-dockerclient` (+ its transitive `docker/docker`). Cross-platform. Also registered as `podman`: same code over Podman's Docker-compatible API. `connector/endpoint.go` picks the socket (Docker first, then rootless/rootful Podman); `isPodman` (from `/version` components) switches the collector to wall-clock CPU, because Podman's `system_cpu_usage` is host busy time, not capacity. Podman event names differ (`remove`, `died`, `health_status` + attribute): see `classifyEvent`. Live check against a real engine: `go test -tags live -run TestLive -v ./connector/`.
+- `connector/docker.go` — Docker via `fsouza/go-dockerclient` (+ its transitive `docker/docker`). Cross-platform. Also registered as `podman`: same code over Podman's Docker-compatible API. `connector/endpoint.go` picks the socket (Docker first, then rootless/rootful Podman); The collector computes CPU from the wall-clock time between samples, because Podman's `system_cpu_usage` is host busy time, not capacity. The pre-flight check is `/_ping`, never `/info` or `/version`: Podman serves those by running `podman info`, tens of seconds on a Pi Zero. Podman event names differ (`remove`, `died`, `health_status` + attribute): see `classifyEvent`. Live check against a real engine: `go test -tags live -run TestLive -v ./connector/`.
 - `connector/runc.go` — runC via `github.com/opencontainers/runc/libcontainer` **v1.4+ API** (`libcontainer.Load(root, id)`, no Factory). Linux-only. cgroup stats come from `github.com/opencontainers/cgroups` (extracted from runc in v1.2+).
 - `connector/mock.go` — synthetic data for `run-dev`. Used when `CTOP_CONNECTOR=mock` or similar.
 
@@ -75,6 +75,10 @@ Backends:
 ### Global config singleton
 
 `config/main.go` exposes `Init()`, `Read()`, `Update(key, value)`, `Toggle(key)`, `EnabledColumns()` as package-level functions with an implicit singleton. CLI flags in `main.go` call `config.Update(...)` and `config.Toggle(...)` to override file defaults. Don't build a second config object — read/write through this package.
+
+## `ctop update`
+
+`update.go`: `ctop update [--check]` is dispatched in `main()` before flag parsing. It compares `main.version` with the latest release, then runs the official `install.sh --version X --dir <dir of the running binary>` (`install.ps1 -Dir` on Windows, which renames the running exe to `.old`). It never runs sudo: a non-writable directory gives a message.
 
 ## Conventions
 

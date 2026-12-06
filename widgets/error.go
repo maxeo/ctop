@@ -11,7 +11,8 @@ import (
 
 type ErrorView struct {
 	*ui.Par
-	lines []string
+	lines   []string
+	lastKey string
 }
 
 func NewErrorView() *ErrorView {
@@ -34,7 +35,18 @@ func NewErrorView() *ErrorView {
 	p.TextBgColor = ui.ThemeAttr("menu.text.bg")
 	p.BorderFg = ui.ThemeAttr("status.warn")
 	p.BorderLabelFg = ui.ThemeAttr("status.warn")
-	return &ErrorView{p, make([]string, 0, 50)}
+	return &ErrorView{Par: p, lines: make([]string, 0, 50)}
+}
+
+// Set shows s: if key is the one of the last message, it replaces that
+// message (e.g. a connection attempt counting its seconds), otherwise it
+// is appended.
+func (w *ErrorView) Set(key, s string) {
+	if key == w.lastKey && len(w.lines) >= 2 {
+		w.lines = w.lines[:len(w.lines)-2]
+	}
+	w.lastKey = key
+	w.Append(s)
 }
 
 func (w *ErrorView) Append(s string) {
@@ -55,7 +67,16 @@ func (w *ErrorView) Buffer() ui.Buffer {
 	return w.Par.Buffer()
 }
 
+// minimum size of the view: termui panics on a negative inner width (the
+// border label is trimmed to it), e.g. when the terminal reports 0x0
+const (
+	minErrWidth  = 20
+	minErrHeight = 5
+)
+
 func (w *ErrorView) Resize() {
-	w.Height = cwidgets.TermHeight() - (w.PaddingTop + w.PaddingBottom)
-	w.SetWidth(cwidgets.TermWidth() - (w.PaddingLeft + w.PaddingRight))
+	h := cwidgets.TermHeight() - (w.PaddingTop + w.PaddingBottom)
+	wd := cwidgets.TermWidth() - (w.PaddingLeft + w.PaddingRight)
+	w.Height = max(h, minErrHeight)
+	w.SetWidth(max(wd, minErrWidth))
 }

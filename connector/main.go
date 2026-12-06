@@ -3,7 +3,9 @@ package connector
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/maxeo/ctop/container"
@@ -35,10 +37,42 @@ type ConnectorSuper struct {
 	lock   sync.RWMutex
 }
 
+// connectingTo is the endpoint of the connection attempt in progress, set
+// by the connector as soon as it knows it.
+var connectingTo atomic.Value // string
+
+func setConnecting(endpoint string) { connectingTo.Store(endpoint) }
+
+// ConnectingError is the state of a connection attempt in progress. Its
+// message tells the endpoint and how long the attempt has been waiting.
+type ConnectingError struct {
+	Start     time.Time
+	Reconnect bool
+}
+
+func (e *ConnectingError) Error() string {
+	verb := "connecting"
+	if e.Reconnect {
+		verb = "connection lost, reconnecting"
+	}
+	msg := verb
+	endpoint, _ := connectingTo.Load().(string)
+	if endpoint != "" {
+		msg += " to " + endpoint
+	}
+	if s := int(time.Since(e.Start).Seconds()); s >= 2 {
+		msg += fmt.Sprintf(" (%ds)", s)
+		if strings.Contains(endpoint, "podman") {
+			msg += " - waiting for the Podman API service to start (socket activation); on slow devices this takes up to a minute"
+		}
+	}
+	return msg
+}
+
 func NewConnectorSuper(connFn ConnectorFn) *ConnectorSuper {
 	cs := &ConnectorSuper{
 		connFn: connFn,
-		err:    fmt.Errorf("connecting"),
+		err:    &ConnectingError{Start: time.Now()},
 	}
 	go cs.loop()
 	return cs
@@ -63,12 +97,14 @@ func (cs *ConnectorSuper) setError(err error) {
 
 func (cs *ConnectorSuper) loop() {
 	const interval = 3
+	reconnect := false
 	for {
 		log.Infof("initializing connector")
+		cs.setError(&ConnectingError{Start: time.Now(), Reconnect: reconnect})
 
 		conn, err := cs.connFn()
 		if err != nil {
-			cs.setError(err)
+			cs.setError(fmt.Errorf("%w (retrying in %ds)", err, interval))
 			log.Errorf("failed to initialize connector: %s (%T)", err, err)
 			log.Errorf("retrying in %ds", interval)
 			time.Sleep(interval * time.Second)
@@ -79,7 +115,7 @@ func (cs *ConnectorSuper) loop() {
 
 			// wait until connection closed
 			cs.conn.Wait()
-			cs.setError(fmt.Errorf("attempting to reconnect"))
+			reconnect = true
 			log.Infof("connector closed")
 		}
 	}
