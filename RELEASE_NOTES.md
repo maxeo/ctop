@@ -1,5 +1,10 @@
 # Release Notes
 
+## v0.8.17 (2026-12-06)
+
+- **Container shell works with Podman alone**: the shell key (`e`) goes through the exec API on the socket ctop is connected to, instead of running `docker exec`, so it no longer fails with `exec: "docker": executable file not found` on hosts without the docker CLI (Docker and Podman, rootless included). The terminal size follows resizes. On Windows it runs `docker exec`, or `podman exec` when only Podman is installed, with a clear message if neither is there
+- **Clear message when the container has no shell**: "sh not found in the container" instead of returning silently
+
 ## v0.8.16 (2026-12-06)
 
 - **`ctop update`**: updates ctop to the latest release with the official installer (`install.sh`, or `install.ps1` on Windows) in the directory of the running binary; `ctop update --check` only tells whether a newer release exists. When the directory is not writable (e.g. `/usr/local/bin`) it says how to rerun it with `sudo`, without asking for a password
