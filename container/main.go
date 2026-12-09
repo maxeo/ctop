@@ -24,7 +24,6 @@ const (
 type Container struct {
 	models.Metrics
 	Id        string
-	Meta      models.Meta
 	Widgets   *compact.CompactRow
 	Display   bool // display this container in compact view
 	updater   cwidgets.WidgetUpdater
@@ -33,6 +32,12 @@ type Container struct {
 
 	detailsMu sync.Mutex
 	details   *models.Details
+
+	// meta is written by several connector goroutines (inspect, status
+	// events, disk size) and read by the UI: always under metaMu, and the
+	// widgets get a copy
+	metaMu sync.RWMutex
+	meta   models.Meta
 
 	sizeRw     atomic.Int64 // see size.go
 	sizeRootFs atomic.Int64
@@ -64,7 +69,7 @@ func New(id string, collector collector.Collector, manager manager.Manager) *Con
 	c := &Container{
 		Metrics:   models.NewMetrics(),
 		Id:        id,
-		Meta:      models.NewMeta("id", shortID),
+		meta:      models.NewMeta("id", shortID),
 		Widgets:   widgets,
 		updater:   widgets,
 		collector: collector,
@@ -86,19 +91,48 @@ func (c *Container) SetUpdater(u cwidgets.WidgetUpdater) {
 	c.updater = u
 	d := c.details
 	c.detailsMu.Unlock()
-	c.updater.SetMeta(c.Meta)
+	u.SetMeta(c.MetaCopy())
 	if du, ok := u.(DetailsUpdater); ok && d != nil {
 		du.SetDetails(*d)
 	}
 }
 
 func (c *Container) SetMeta(k, v string) {
-	c.Meta[k] = v
-	c.updater.SetMeta(c.Meta)
+	c.setMetas(k, v)
+}
+
+// setMetas sets one or more key, value pairs and passes the result to the
+// widgets once.
+func (c *Container) setMetas(kvs ...string) {
+	c.metaMu.Lock()
+	for i := 0; i+1 < len(kvs); i += 2 {
+		c.meta[kvs[i]] = kvs[i+1]
+	}
+	m := c.copyMetaLocked()
+	c.metaMu.Unlock()
+	c.updater.SetMeta(m)
 }
 
 func (c *Container) GetMeta(k string) string {
-	return c.Meta.Get(k)
+	c.metaMu.RLock()
+	defer c.metaMu.RUnlock()
+	return c.meta.Get(k)
+}
+
+// MetaCopy returns a copy of the metadata, safe to read while the
+// connector updates the container.
+func (c *Container) MetaCopy() models.Meta {
+	c.metaMu.RLock()
+	defer c.metaMu.RUnlock()
+	return c.copyMetaLocked()
+}
+
+func (c *Container) copyMetaLocked() models.Meta {
+	m := make(models.Meta, len(c.meta))
+	for k, v := range c.meta {
+		m[k] = v
+	}
+	return m
 }
 
 func (c *Container) SetState(s string) {
@@ -134,7 +168,7 @@ func (c *Container) Read(stream chan models.Metrics) {
 }
 
 func (c *Container) Start() {
-	if c.Meta["state"] != running {
+	if c.GetMeta("state") != running {
 		if err := c.manager.Start(); err != nil {
 			log.Warningf("container %s: %v", c.Id, err)
 			log.StatusErr(err)
@@ -145,7 +179,7 @@ func (c *Container) Start() {
 }
 
 func (c *Container) Stop() {
-	if c.Meta["state"] == running {
+	if c.GetMeta("state") == running {
 		if err := c.manager.Stop(); err != nil {
 			log.Warningf("container %s: %v", c.Id, err)
 			log.StatusErr(err)
@@ -163,7 +197,7 @@ func (c *Container) Remove() {
 }
 
 func (c *Container) Pause() {
-	if c.Meta["state"] == running {
+	if c.GetMeta("state") == running {
 		if err := c.manager.Pause(); err != nil {
 			log.Warningf("container %s: %v", c.Id, err)
 			log.StatusErr(err)
@@ -174,7 +208,7 @@ func (c *Container) Pause() {
 }
 
 func (c *Container) Unpause() {
-	if c.Meta["state"] == "paused" {
+	if c.GetMeta("state") == "paused" {
 		if err := c.manager.Unpause(); err != nil {
 			log.Warningf("container %s: %v", c.Id, err)
 			log.StatusErr(err)
@@ -185,7 +219,7 @@ func (c *Container) Unpause() {
 }
 
 func (c *Container) Restart() {
-	if c.Meta["state"] == running {
+	if c.GetMeta("state") == running {
 		if err := c.manager.Restart(); err != nil {
 			log.Warningf("container %s: %v", c.Id, err)
 			log.StatusErr(err)
@@ -204,7 +238,7 @@ func (c *Container) Commit(repo, tag string) {
 }
 
 func (c *Container) StopAndRemove() {
-	if c.Meta["state"] == running {
+	if c.GetMeta("state") == running {
 		if err := c.manager.Stop(); err != nil {
 			log.Warningf("container %s: %v", c.Id, err)
 			log.StatusErr(err)

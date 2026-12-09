@@ -25,6 +25,40 @@ func TestSetSize(t *testing.T) {
 	if c.GetMeta("size") != "48M" || c.GetMeta("vsize") != "1G" {
 		t.Errorf("meta = %q/%q", c.GetMeta("size"), c.GetMeta("vsize"))
 	}
+	// unknown: no "-1B", the widgets show "-"
+	c.SetSize(-1, -5)
+	if c.SizeRw() != -1 || c.SizeRootFs() != -1 || c.GetMeta("size") != "" || c.GetMeta("vsize") != "" {
+		t.Errorf("unknown size = %d/%d, meta %q/%q", c.SizeRw(), c.SizeRootFs(), c.GetMeta("size"), c.GetMeta("vsize"))
+	}
+}
+
+// TestMetaConcurrent writes the metadata from several goroutines, as the
+// connector does (inspect, status events, disk size); with -race it also
+// checks the reads.
+func TestMetaConcurrent(t *testing.T) {
+	c := newTestContainer("a")
+	done := make(chan struct{})
+	for i := 0; i < 4; i++ {
+		go func(i int) {
+			defer func() { done <- struct{}{} }()
+			for n := 0; n < 1000; n++ {
+				switch i {
+				case 0:
+					c.SetMeta("state", "running")
+				case 1:
+					c.SetMeta("health", "healthy")
+				case 2:
+					c.SetSize(int64(n), int64(2*n))
+				default:
+					_ = c.GetMeta("state")
+					_ = c.MetaCopy()
+				}
+			}
+		}(i)
+	}
+	for i := 0; i < 4; i++ {
+		<-done
+	}
 }
 
 func TestSortBySize(t *testing.T) {

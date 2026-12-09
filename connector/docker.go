@@ -93,6 +93,7 @@ func newDockerAPI(kind string) (Connector, error) {
 		lock:         sync.RWMutex{},
 		sizeNow:      make(chan struct{}, 1),
 	}
+	cm.sizeWatch.Store("") // no single view open
 
 	// pre-flight healthcheck: /_ping, not /info. Podman answers /info (and
 	// /version) by running "podman info", which execs the OCI runtime and

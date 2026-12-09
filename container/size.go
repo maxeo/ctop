@@ -16,12 +16,25 @@ import (
 
 // SetSize stores the disk size of the container and shows it in the "size"
 // and "vsize" meta.
+// A negative size means unknown: it is shown as "-".
 func (c *Container) SetSize(rw, rootFs int64) {
+	if rw < 0 {
+		rw = -1
+	}
+	if rootFs < 0 {
+		rootFs = -1
+	}
 	c.sizeRw.Store(rw)
 	c.sizeRootFs.Store(rootFs)
-	c.Meta["size"] = cwidgets.ByteFormat64Short(rw)
-	c.Meta["vsize"] = cwidgets.ByteFormat64Short(rootFs)
-	c.updater.SetMeta(c.Meta)
+	c.setMetas("size", formatSize(rw), "vsize", formatSize(rootFs))
+}
+
+// formatSize returns the size as shown, "" (shown as "-") if unknown.
+func formatSize(n int64) string {
+	if n < 0 {
+		return ""
+	}
+	return cwidgets.ByteFormat64Short(n)
 }
 
 // SizeRw returns the size of the writable layer, -1 if not known.

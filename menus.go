@@ -248,21 +248,21 @@ func ContainerMenu() MenuFn {
 		menu.Item{Val: "logs", Label: "[l] log view"},
 	}
 
-	if c.Meta["state"] == "running" {
+	if c.GetMeta("state") == "running" {
 		items = append(items, menu.Item{Val: "stop", Label: "[s] stop"})
 		items = append(items, menu.Item{Val: "pause", Label: "[p] pause"})
 		items = append(items, menu.Item{Val: "restart", Label: "[r] restart"})
 		items = append(items, menu.Item{Val: "stopremove", Label: "[X] stop + remove"})
 		items = append(items, menu.Item{Val: "exec", Label: "[e] exec shell"})
-		if c.Meta["Web Port"] != "" {
+		if c.GetMeta("Web Port") != "" {
 			items = append(items, menu.Item{Val: "browser", Label: "[w] open in browser"})
 		}
 	}
-	if c.Meta["state"] == "exited" || c.Meta["state"] == "created" {
+	if c.GetMeta("state") == "exited" || c.GetMeta("state") == "created" {
 		items = append(items, menu.Item{Val: "start", Label: "[s] start"})
 		items = append(items, menu.Item{Val: "remove", Label: "[R] remove"})
 	}
-	if c.Meta["state"] == "paused" {
+	if c.GetMeta("state") == "paused" {
 		items = append(items, menu.Item{Val: "unpause", Label: "[p] unpause"})
 	}
 	items = append(items, menu.Item{Val: "commit", Label: "[C] commit to image"})
@@ -286,9 +286,9 @@ func ContainerMenu() MenuFn {
 		selected = "logs"
 		ui.StopLoop()
 	})
-	if c.Meta["state"] != "paused" {
+	if c.GetMeta("state") != "paused" {
 		ui.Handle("/sys/kbd/s", func(ui.Event) {
-			if c.Meta["state"] == "running" {
+			if c.GetMeta("state") == "running" {
 				selected = "stop"
 			} else {
 				selected = "start"
@@ -296,9 +296,9 @@ func ContainerMenu() MenuFn {
 			ui.StopLoop()
 		})
 	}
-	if c.Meta["state"] != "exited" && c.Meta["state"] != "created" {
+	if c.GetMeta("state") != "exited" && c.GetMeta("state") != "created" {
 		ui.Handle("/sys/kbd/p", func(ui.Event) {
-			if c.Meta["state"] == "paused" {
+			if c.GetMeta("state") == "paused" {
 				selected = "unpause"
 			} else {
 				selected = "pause"
@@ -306,7 +306,7 @@ func ContainerMenu() MenuFn {
 			ui.StopLoop()
 		})
 	}
-	if c.Meta["state"] == "running" {
+	if c.GetMeta("state") == "running" {
 		ui.Handle("/sys/kbd/e", func(ui.Event) {
 			selected = "exec"
 			ui.StopLoop()
@@ -315,7 +315,7 @@ func ContainerMenu() MenuFn {
 			selected = "restart"
 			ui.StopLoop()
 		})
-		if c.Meta["Web Port"] != "" {
+		if c.GetMeta("Web Port") != "" {
 			ui.Handle("/sys/kbd/w", func(ui.Event) {
 				selected = "browser"
 				ui.StopLoop()
@@ -443,7 +443,7 @@ func OpenInBrowser() MenuFn {
 		return nil
 	}
 
-	webPort := c.Meta.Get("Web Port")
+	webPort := c.GetMeta("Web Port")
 	if webPort == "" {
 		log.Statusf("%s has no published TCP port to open", c.GetMeta("name"))
 		return nil
