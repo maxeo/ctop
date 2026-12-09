@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	ui "github.com/gizak/termui"
+	"github.com/maxeo/ctop/connector"
 	"github.com/maxeo/ctop/cwidgets/single"
 	"github.com/maxeo/ctop/widgets"
 	tm "github.com/nsf/termbox-go"
@@ -82,6 +83,14 @@ func SingleView() MenuFn {
 	ex.SetKeys(singleKeys)
 	c.SetUpdater(ex)
 	defer c.SetUpdater(c.Widgets)
+
+	// the disk size of the container, computed while the view is open
+	if cSource, err := cursor.cSuper.Get(); err == nil {
+		if w, ok := cSource.(connector.SizeWatcher); ok {
+			w.WatchSize(c.Id)
+			defer w.WatchSize("")
+		}
+	}
 
 	ex.Align()
 	ui.Render(ex)

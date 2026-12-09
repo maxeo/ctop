@@ -2,6 +2,7 @@ package container
 
 import (
 	"sync"
+	"sync/atomic"
 
 	"github.com/maxeo/ctop/connector/collector"
 	"github.com/maxeo/ctop/connector/manager"
@@ -32,6 +33,9 @@ type Container struct {
 
 	detailsMu sync.Mutex
 	details   *models.Details
+
+	sizeRw     atomic.Int64 // see size.go
+	sizeRootFs atomic.Int64
 }
 
 // DetailsUpdater is a widget that also shows the container details.
@@ -57,7 +61,7 @@ func New(id string, collector collector.Collector, manager manager.Manager) *Con
 	if len(shortID) > 12 {
 		shortID = shortID[0:12]
 	}
-	return &Container{
+	c := &Container{
 		Metrics:   models.NewMetrics(),
 		Id:        id,
 		Meta:      models.NewMeta("id", shortID),
@@ -66,6 +70,9 @@ func New(id string, collector collector.Collector, manager manager.Manager) *Con
 		collector: collector,
 		manager:   manager,
 	}
+	c.sizeRw.Store(-1)
+	c.sizeRootFs.Store(-1)
+	return c
 }
 
 func (c *Container) RecreateWidgets() {

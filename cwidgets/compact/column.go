@@ -23,6 +23,8 @@ var (
 		"mem":      NewMemCol,
 		"net":      NewNetCol,
 		"io":       NewIOCol,
+		"size":     NewSizeCol,
+		"vsize":    NewVSizeCol,
 		"pids":     NewPIDCol,
 		"uptime":   NewUptimeCol,
 		"health":   NewHealthCol,

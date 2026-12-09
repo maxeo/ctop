@@ -332,7 +332,8 @@ func (e *Single) detailBuffer() ui.Buffer {
 		sections = append(e.Net.Details(), e.details.Net...)
 	case panelIO:
 		buf.Merge(e.IO.Buffer())
-		sections = append(e.IO.Details(), e.details.IO...)
+		sections = append(e.IO.Details(), e.Header.diskDetails())
+		sections = append(sections, e.details.IO...)
 	}
 	e.list.Title = panelNames[e.selected] + " details"
 	e.list.SetSections(sections)

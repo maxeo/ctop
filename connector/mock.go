@@ -57,6 +57,9 @@ func (cs *Mock) makeContainer(aggression int64, health bool) {
 	c := container.New(makeID(), collector, manager)
 	c.SetMeta("name", makeName())
 	c.SetState(makeState())
+	image := (rand.Int63n(1500) + 5) << 20
+	writable := rand.Int63n(300 << 20)
+	c.SetSize(writable, image+writable)
 	if health {
 		var i int
 		c.SetMeta("health", healthStates[i])

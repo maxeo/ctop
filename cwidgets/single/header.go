@@ -10,7 +10,7 @@ import (
 )
 
 // fields shown in the header, after the image and the state
-var headerFields = []string{"id", "uptime", "created", "health", "restarts", "pids", "IPs", "ports"}
+var headerFields = []string{"id", "uptime", "created", "health", "restarts", "pids", "size", "vsize", "IPs", "ports"}
 
 // Header shows the container name, image, state and the other fields in
 // columns.
