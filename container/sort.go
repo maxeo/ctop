@@ -72,6 +72,20 @@ var Sorters = map[string]sortMethod{
 		}
 		return sum1 > sum2
 	},
+	"size": func(c1, c2 *Container) bool {
+		// Use secondary sort method if equal values
+		if c1.SizeRw() == c2.SizeRw() {
+			return nameSorter(c1, c2)
+		}
+		return c1.SizeRw() > c2.SizeRw()
+	},
+	"vsize": func(c1, c2 *Container) bool {
+		// Use secondary sort method if equal values
+		if c1.SizeRootFs() == c2.SizeRootFs() {
+			return nameSorter(c1, c2)
+		}
+		return c1.SizeRootFs() > c2.SizeRootFs()
+	},
 	"state": func(c1, c2 *Container) bool {
 		// Use secondary sort method if equal values
 		c1state := c1.GetMeta("state")

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/hako/durafmt"
@@ -47,6 +48,8 @@ type Docker struct {
 	statuses     chan StatusUpdate
 	closed       chan struct{}
 	lock         sync.RWMutex
+	sizeWatch    atomic.Value  // string: container of the open single view (see docker_size.go)
+	sizeNow      chan struct{} // wakes the size loop when sizeWatch changes
 }
 
 // NewDocker connects to Docker, or to the Docker-compatible API of Podman
@@ -88,7 +91,9 @@ func newDockerAPI(kind string) (Connector, error) {
 		statuses:     make(chan StatusUpdate, 60),
 		closed:       make(chan struct{}),
 		lock:         sync.RWMutex{},
+		sizeNow:      make(chan struct{}, 1),
 	}
+	cm.sizeWatch.Store("") // no single view open
 
 	// pre-flight healthcheck: /_ping, not /info. Podman answers /info (and
 	// /version) by running "podman info", which execs the OCI runtime and
@@ -104,6 +109,7 @@ func newDockerAPI(kind string) (Connector, error) {
 	go cm.LoopStatuses()
 	cm.refreshAll()
 	go cm.watchEvents()
+	go cm.sizeLoop()
 	return cm, nil
 }
 

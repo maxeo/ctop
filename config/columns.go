@@ -67,6 +67,16 @@ var defaultColumns = []Column{
 		Enabled: true,
 	},
 	{
+		Name:    "size",
+		Label:   "Disk Size (writable layer)",
+		Enabled: false,
+	},
+	{
+		Name:    "vsize",
+		Label:   "Disk Size (image + writable layer)",
+		Enabled: false,
+	},
+	{
 		Name:    "pids",
 		Label:   "Container PID Count",
 		Enabled: true,
