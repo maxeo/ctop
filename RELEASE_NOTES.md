@@ -1,5 +1,10 @@
 # Release Notes
 
+## v0.8.20 (2026-12-09)
+
+- **Container disk size**: the same values as `docker ps --size`, for Docker and Podman. `size` is the writable layer, i.e. what the container adds on top of its image (the image layers are shared by the containers that use them); `vsize` is the image plus the writable layer. Two optional columns `size` and `vsize` (off by default, enable them from the columns menu) and two sort fields; the single view shows both in its header and in the details of the IO panel. The engine computes them by walking the files of the writable layer, so they are refreshed every 60 s and only while shown: one list call when a column or the sort uses them, otherwise only the container whose single view is open; nothing is asked when they are not shown. runC has no images and shows `-`
+- **No crash on concurrent metadata updates**: the metadata of a container (name, state, health...) was written without locking by several connector goroutines, which could stop ctop with `concurrent map writes`; it is now guarded
+
 ## v0.8.19 (2026-12-06)
 
 - **No empty error box on a slow start**: when the first connection took a moment (e.g. Podman's socket-activated service starting cold), ctop showed an empty "ctop - error" box; its first frame skipped every line. Now the connection line (endpoint and seconds waited) shows from the first frame, under the title "ctop - connecting"; "ctop - error" is kept for real errors
