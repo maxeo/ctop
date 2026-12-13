@@ -1,0 +1,11 @@
+HTTP/1.1 500 Internal Server Error
+Api-Version: 1.41
+Content-Type: application/json
+Libpod-Api-Version: 4.9.4
+Server: Libpod/4.9.4 (linux)
+X-Reference-Id: 0xc000a855b0
+Date: Sun, 13 Dec 2026 11:23:28 GMT
+Content-Length: 339
+Connection: close
+
+{"cause":"no support for CGroups V1 in rootless environments","message":"failed to obtain Container d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19 stats: unable to load cgroup at /docker/91f814990d4d29c530b5af173fd6e9b46f274f2731442544038ae7b8fa9fa1bc: no support for CGroups V1 in rootless environments","response":500}

@@ -1,0 +1,10 @@
+HTTP/1.1 101 UPGRADED
+Api-Version: 1.57
+Connection: Upgrade
+Content-Type: application/vnd.docker.raw-stream
+Docker-Experimental: false
+Ostype: linux
+Server: Docker/29.10.1 (linux)
+Upgrade: tcp
+
+ciao

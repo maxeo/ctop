@@ -1,0 +1,61 @@
+{
+ "url": "https://api.github.com/repos/maxeo/ctop/releases/475221120",
+ "assets_url": "https://api.github.com/repos/maxeo/ctop/releases/475221120/assets",
+ "upload_url": "https://uploads.github.com/repos/maxeo/ctop/releases/475221120/assets{?name,label}",
+ "html_url": "https://github.com/maxeo/ctop/releases/tag/v0.8.20",
+ "id": 475221120,
+ "author": {
+  "login": "github-actions[bot]"
+ },
+ "node_id": "RE_kwDOVxC7Ec4cU0yA",
+ "tag_name": "v0.8.20",
+ "target_commitish": "master",
+ "name": "v0.8.20",
+ "draft": false,
+ "immutable": false,
+ "prerelease": false,
+ "created_at": "2026-12-09T13:18:23Z",
+ "updated_at": "2026-12-09T13:19:40Z",
+ "published_at": "2026-12-09T13:19:40Z",
+ "assets": [
+  {
+   "name": "ctop-0.8.20-darwin-amd64",
+   "browser_download_url": "https://github.com/maxeo/ctop/releases/download/v0.8.20/ctop-0.8.20-darwin-amd64",
+   "size": 9368784
+  },
+  {
+   "name": "ctop-0.8.20-darwin-arm64",
+   "browser_download_url": "https://github.com/maxeo/ctop/releases/download/v0.8.20/ctop-0.8.20-darwin-arm64",
+   "size": 8766818
+  },
+  {
+   "name": "ctop-0.8.20-linux-amd64",
+   "browser_download_url": "https://github.com/maxeo/ctop/releases/download/v0.8.20/ctop-0.8.20-linux-amd64",
+   "size": 15408009
+  },
+  {
+   "name": "ctop-0.8.20-linux-arm",
+   "browser_download_url": "https://github.com/maxeo/ctop/releases/download/v0.8.20/ctop-0.8.20-linux-arm",
+   "size": 14554658
+  },
+  {
+   "name": "ctop-0.8.20-linux-arm64",
+   "browser_download_url": "https://github.com/maxeo/ctop/releases/download/v0.8.20/ctop-0.8.20-linux-arm64",
+   "size": 14515926
+  },
+  {
+   "name": "ctop-0.8.20-windows-amd64.exe",
+   "browser_download_url": "https://github.com/maxeo/ctop/releases/download/v0.8.20/ctop-0.8.20-windows-amd64.exe",
+   "size": 9546240
+  },
+  {
+   "name": "sha256sums.txt",
+   "browser_download_url": "https://github.com/maxeo/ctop/releases/download/v0.8.20/sha256sums.txt",
+   "size": 546
+  }
+ ],
+ "tarball_url": "https://api.github.com/repos/maxeo/ctop/tarball/v0.8.20",
+ "zipball_url": "https://api.github.com/repos/maxeo/ctop/zipball/v0.8.20",
+ "body": "",
+ "mentions_count": 1
+}

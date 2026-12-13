@@ -1,0 +1,15 @@
+[package]
+name = "ctop-engine"
+description = "Connettori dei motori dei container (mock, docker, podman) dietro il trait Connector del nucleo."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+ctop-core.workspace = true
+serde_json.workspace = true
+rustls.workspace = true
+webpki-roots.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true

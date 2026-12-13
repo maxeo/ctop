@@ -1,0 +1,11 @@
+HTTP/1.1 404 Not Found
+Api-Version: 1.41
+Content-Type: application/json
+Libpod-Api-Version: 4.9.4
+Server: Libpod/4.9.4 (linux)
+X-Reference-Id: 0xc00078fb30
+Date: Sun, 13 Dec 2026 11:22:06 GMT
+Content-Length: 134
+Connection: close
+
+{"cause":"no such container","message":"no container with name or ID \"ctop-rs-non-esiste\" found: no such container","response":404}

@@ -1,0 +1,11 @@
+HTTP/1.1 500 Internal Server Error
+Api-Version: 1.41
+Content-Type: application/json
+Libpod-Api-Version: 4.9.4
+Server: Libpod/4.9.4 (linux)
+X-Reference-Id: 0xc000b586e0
+Date: Sun, 13 Dec 2026 11:22:23 GMT
+Content-Length: 259
+Connection: close
+
+{"cause":"container state improper","message":"cannot remove container a3a9e90133ccde4be16bdd21f962805af2b3214a622f49b05367cc1f335a73b2 as it is running - running or paused containers cannot be removed without force: container state improper","response":500}

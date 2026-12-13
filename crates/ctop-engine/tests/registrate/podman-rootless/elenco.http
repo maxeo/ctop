@@ -1,0 +1,11 @@
+HTTP/1.1 200 OK
+Api-Version: 1.41
+Content-Type: application/json
+Libpod-Api-Version: 4.9.4
+Server: Libpod/4.9.4 (linux)
+X-Reference-Id: 0xc0005a2c18
+Date: Sun, 13 Dec 2026 11:23:28 GMT
+Content-Length: 1797
+Connection: close
+
+[{"Id":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","Names":["/ctop-rs-prova"],"Image":"docker.io/library/alpine:3","ImageID":"sha256:444018b91268b305464e953ed17c2a36d0ef10f23f4a621e1f12a922272a73cd","Command":"sh -c i=0; while :; do i=$((i+1)); printf \"\\033[32mriga\\033[0m %s\\n\" $i; printf \"errore %s\\n\" $i \u003e\u00262; sleep 1; done","Created":1797160918,"Ports":[],"Labels":{"ctop-rs":"prova"},"State":"running","Status":"Up About a minute","NetworkSettings":{"Networks":{"host":{"IPAMConfig":null,"Links":null,"Aliases":null,"NetworkID":"host","EndpointID":"","Gateway":"","IPAddress":"","IPPrefixLen":0,"IPv6Gateway":"","GlobalIPv6Address":"","GlobalIPv6PrefixLen":0,"MacAddress":"","DriverOpts":null}}},"Mounts":[{"Type":"bind","Source":"/proc","Destination":"/proc","Mode":"","RW":true,"Propagation":"rprivate"}],"Name":"","Config":null,"NetworkingConfig":null,"Platform":null,"AdjustCPUShares":false},{"Id":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","Names":["/ctop-rs-prova-tty"],"Image":"docker.io/library/alpine:3","ImageID":"sha256:444018b91268b305464e953ed17c2a36d0ef10f23f4a621e1f12a922272a73cd","Command":"sh -c i=0; while :; do i=$((i+1)); echo tty $i; sleep 1; done","Created":1797160918,"Ports":[],"Labels":{},"State":"running","Status":"Up About a minute","NetworkSettings":{"Networks":{"host":{"IPAMConfig":null,"Links":null,"Aliases":null,"NetworkID":"host","EndpointID":"","Gateway":"","IPAddress":"","IPPrefixLen":0,"IPv6Gateway":"","GlobalIPv6Address":"","GlobalIPv6PrefixLen":0,"MacAddress":"","DriverOpts":null}}},"Mounts":[{"Type":"bind","Source":"/proc","Destination":"/proc","Mode":"","RW":true,"Propagation":"rprivate"}],"Name":"","Config":null,"NetworkingConfig":null,"Platform":null,"AdjustCPUShares":false}]

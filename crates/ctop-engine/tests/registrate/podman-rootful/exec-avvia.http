@@ -1,0 +1,6 @@
+HTTP/1.1 101 UPGRADED
+Content-Type: tcp
+Connection: Upgrade
+Upgrade: application/vnd.docker.raw-stream
+
+ciao

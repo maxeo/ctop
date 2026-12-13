@@ -1,0 +1,46 @@
+HTTP/1.1 200 OK
+Api-Version: 1.41
+Content-Type: application/json
+Libpod-Api-Version: 4.9.4
+Server: Libpod/4.9.4 (linux)
+X-Reference-Id: 0xc000c98000
+Date: Sun, 13 Dec 2026 11:23:31 GMT
+Connection: close
+Transfer-Encoding: chunked
+
+1df
+{"status":"health_status","id":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","from":"docker.io/library/alpine:3","Type":"container","Action":"health_status","Actor":{"ID":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","Attributes":{"containerExitCode":"0","ctop-rs":"prova","image":"docker.io/library/alpine:3","name":"ctop-rs-prova","podId":""}},"scope":"local","time":1797161011,"timeNano":1797161011707711938,"HealthStatus":"healthy"}
+
+1b6
+{"status":"pause","id":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","from":"docker.io/library/alpine:3","Type":"container","Action":"pause","Actor":{"ID":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","Attributes":{"containerExitCode":"0","ctop-rs":"prova","image":"docker.io/library/alpine:3","name":"ctop-rs-prova","podId":""}},"scope":"local","time":1797161011,"timeNano":1797161011952068830}
+
+1ac
+{"status":"rename","id":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","from":"docker.io/library/alpine:3","Type":"container","Action":"rename","Actor":{"ID":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","Attributes":{"containerExitCode":"0","image":"docker.io/library/alpine:3","name":"ctop-rs-prova-tty-2","podId":""}},"scope":"local","time":1797161011,"timeNano":1797161011999712526}
+
+1aa
+{"status":"rename","id":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","from":"docker.io/library/alpine:3","Type":"container","Action":"rename","Actor":{"ID":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","Attributes":{"containerExitCode":"0","image":"docker.io/library/alpine:3","name":"ctop-rs-prova-tty","podId":""}},"scope":"local","time":1797161012,"timeNano":1797161012042763879}
+
+1ac
+{"status":"restart","id":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","from":"docker.io/library/alpine:3","Type":"container","Action":"restart","Actor":{"ID":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","Attributes":{"containerExitCode":"0","image":"docker.io/library/alpine:3","name":"ctop-rs-prova-tty","podId":""}},"scope":"local","time":1797161012,"timeNano":1797161012050902105}
+
+1b7
+{"status":"die","id":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","from":"docker.io/library/alpine:3","Type":"container","Action":"die","Actor":{"ID":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","Attributes":{"containerExitCode":"137","exitCode":"137","image":"docker.io/library/alpine:3","name":"ctop-rs-prova-tty","podId":""}},"scope":"local","time":1797161013,"timeNano":1797161013106611886}
+
+1a6
+{"status":"init","id":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","from":"docker.io/library/alpine:3","Type":"container","Action":"init","Actor":{"ID":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","Attributes":{"containerExitCode":"0","image":"docker.io/library/alpine:3","name":"ctop-rs-prova-tty","podId":""}},"scope":"local","time":1797161013,"timeNano":1797161013239996456}
+
+1a8
+{"status":"start","id":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","from":"docker.io/library/alpine:3","Type":"container","Action":"start","Actor":{"ID":"93944d820d67bb2e4db745d249de6580d21c6d87d4154e035ae28333786b6861","Attributes":{"containerExitCode":"0","image":"docker.io/library/alpine:3","name":"ctop-rs-prova-tty","podId":""}},"scope":"local","time":1797161013,"timeNano":1797161013245887309}
+
+1df
+{"status":"health_status","id":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","from":"docker.io/library/alpine:3","Type":"container","Action":"health_status","Actor":{"ID":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","Attributes":{"containerExitCode":"0","ctop-rs":"prova","image":"docker.io/library/alpine:3","name":"ctop-rs-prova","podId":""}},"scope":"local","time":1797161014,"timeNano":1797161014957837094,"HealthStatus":"healthy"}
+
+1df
+{"status":"health_status","id":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","from":"docker.io/library/alpine:3","Type":"container","Action":"health_status","Actor":{"ID":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","Attributes":{"containerExitCode":"0","ctop-rs":"prova","image":"docker.io/library/alpine:3","name":"ctop-rs-prova","podId":""}},"scope":"local","time":1797161018,"timeNano":1797161018343423329,"HealthStatus":"healthy"}
+
+1df
+{"status":"health_status","id":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","from":"docker.io/library/alpine:3","Type":"container","Action":"health_status","Actor":{"ID":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","Attributes":{"containerExitCode":"0","ctop-rs":"prova","image":"docker.io/library/alpine:3","name":"ctop-rs-prova","podId":""}},"scope":"local","time":1797161021,"timeNano":1797161021488891514,"HealthStatus":"healthy"}
+
+1df
+{"status":"health_status","id":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","from":"docker.io/library/alpine:3","Type":"container","Action":"health_status","Actor":{"ID":"d62390140c90204141cd8ada02ae066951bd91da46ecfd1cf007f1a3cf3c2c19","Attributes":{"containerExitCode":"0","ctop-rs":"prova","image":"docker.io/library/alpine:3","name":"ctop-rs-prova","podId":""}},"scope":"local","time":1797161024,"timeNano":1797161024532229549,"HealthStatus":"healthy"}
+

@@ -1,0 +1,128 @@
+# Release di ctop-rs (REQ-177, REQ-178, REQ-201, REQ-202): parte da un tag v* e pubblica, per la versione X,
+# ctop-rs-X-linux-amd64, -linux-arm64, -linux-arm (ARMv6 hard-float, parte anche su ARMv7), -darwin-amd64,
+# -darwin-arm64, -windows-amd64.exe, il file sha256sums.txt e l'immagine container per linux/amd64 e
+# linux/arm64. Gli eseguibili Linux sono statici (musl), quello di Windows ha il runtime C statico: ognuno
+# parte su un sistema pulito senza installare altro. Preparato e non ancora eseguito.
+
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  build:
+    needs: check
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, suffix: linux-amd64, cross: true }
+          - { os: ubuntu-latest, target: aarch64-unknown-linux-musl, suffix: linux-arm64, cross: true }
+          - { os: ubuntu-latest, target: arm-unknown-linux-musleabihf, suffix: linux-arm, cross: true }
+          - { os: macos-13, target: x86_64-apple-darwin, suffix: darwin-amd64 }
+          - { os: macos-14, target: aarch64-apple-darwin, suffix: darwin-arm64 }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, suffix: windows-amd64, ext: .exe }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install cross
+        if: matrix.cross
+        run: cargo install cross --locked
+      - name: Build
+        shell: bash
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          # la versione del tag deve essere quella del workspace (riga di -v, REQ-157)
+          grep -q "^version = \"$VERSION\"" Cargo.toml || { echo "tag $TAG != Cargo.toml version"; exit 1; }
+          export CTOP_RS_BUILD="$(git rev-parse --short HEAD)"
+          if [ "${{ matrix.cross }}" = "true" ]; then
+            cross build --release --locked --target ${{ matrix.target }}
+          else
+            cargo build --release --locked --target ${{ matrix.target }}
+          fi
+          mkdir -p dist
+          cp "target/${{ matrix.target }}/release/ctop-rs${{ matrix.ext }}" "dist/ctop-rs-$VERSION-${{ matrix.suffix }}${{ matrix.ext }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ctop-rs-${{ matrix.suffix }}
+          path: dist/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: ctop-rs-*
+          merge-multiple: true
+      - name: Checksums
+        run: |
+          cd dist
+          ls ctop-rs-* | wc -l | grep -qx 6
+          sha256sum ctop-rs-* > sha256sums.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
+
+  image:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: ctop-rs-linux-*
+          merge-multiple: true
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Version
+        id: v
+        env:
+          TAG: ${{ github.ref_name }}
+        run: echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          build-args: VERSION=${{ steps.v.outputs.version }}
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository }}:${{ steps.v.outputs.version }}
+            ghcr.io/${{ github.repository }}:latest

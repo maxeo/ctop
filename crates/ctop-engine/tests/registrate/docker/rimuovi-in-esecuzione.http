@@ -1,0 +1,15 @@
+HTTP/1.1 409 Conflict
+Api-Version: 1.57
+Content-Type: application/json
+Date: Sun, 13 Dec 2026 11:16:59 GMT
+Docker-Experimental: false
+Ostype: linux
+Server: Docker/29.10.1 (linux)
+Connection: close
+Transfer-Encoding: chunked
+
+b5
+{"message":"cannot remove container \"d8f3024272669f8d322a6cf8d208ca24e7fbf83ee95d35ce91a494a880d3936c\": container is running: stop the container before removing or force remove"}
+
+0
+

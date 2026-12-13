@@ -1,0 +1,11 @@
+HTTP/1.1 200 OK
+Api-Version: 1.41
+Content-Type: application/json
+Libpod-Api-Version: 4.9.4
+Server: Libpod/4.9.4 (linux)
+X-Reference-Id: 0xc0001a8dc8
+Date: Sun, 13 Dec 2026 11:22:25 GMT
+Content-Length: 393
+Connection: close
+
+{"CanRemove":true,"ContainerID":"a3a9e90133ccde4be16bdd21f962805af2b3214a622f49b05367cc1f335a73b2","DetachKeys":"","ExitCode":3,"ID":"c1e9e5a47ffd9bb9e50d588f2597b20aeecc0c13708b82c9365b7fa8b8b2fd10","OpenStderr":true,"OpenStdin":true,"OpenStdout":true,"Running":false,"Pid":0,"ProcessConfig":{"arguments":["-c","echo ciao; exit 3"],"entrypoint":"sh","privileged":false,"tty":true,"user":""}}

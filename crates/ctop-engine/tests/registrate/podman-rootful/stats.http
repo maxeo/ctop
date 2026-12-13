@@ -1,0 +1,11 @@
+HTTP/1.1 500 Internal Server Error
+Api-Version: 1.41
+Content-Type: application/json
+Libpod-Api-Version: 4.9.4
+Server: Libpod/4.9.4 (linux)
+X-Reference-Id: 0xc0001a80c8
+Date: Sun, 13 Dec 2026 11:22:06 GMT
+Content-Length: 353
+Connection: close
+
+{"cause":"cgroup deleted","message":"failed to obtain Container a3a9e90133ccde4be16bdd21f962805af2b3214a622f49b05367cc1f335a73b2 stats: unable to load cgroup at /docker/91f814990d4d29c530b5af173fd6e9b46f274f2731442544038ae7b8fa9fa1bc/libpod_parent/libpod-a3a9e90133ccde4be16bdd21f962805af2b3214a622f49b05367cc1f335a73b2: cgroup deleted","response":500}

@@ -1,0 +1,45 @@
+HTTP/1.1 200 OK
+Api-Version: 1.41
+Libpod-Api-Version: 4.9.4
+Server: Libpod/4.9.4 (linux)
+X-Reference-Id: 0xc00078e548
+Date: Sun, 13 Dec 2026 11:22:06 GMT
+Content-Type: text/plain; charset=utf-8
+Connection: close
+Transfer-Encoding: chunked
+
+1c
+2026-12-13T11:21:55Z tty 1
+
+1c
+2026-12-13T11:21:56Z tty 2
+
+1c
+2026-12-13T11:21:57Z tty 3
+
+1c
+2026-12-13T11:21:58Z tty 4
+
+1c
+2026-12-13T11:21:59Z tty 5
+
+1c
+2026-12-13T11:22:00Z tty 6
+
+1c
+2026-12-13T11:22:01Z tty 7
+
+1c
+2026-12-13T11:22:02Z tty 8
+
+1c
+2026-12-13T11:22:03Z tty 9
+
+1d
+2026-12-13T11:22:04Z tty 10
+
+1d
+2026-12-13T11:22:05Z tty 11
+
+0
+

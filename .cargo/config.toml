@@ -1,0 +1,10 @@
+# Target delle release (REQ-201, REQ-202): un solo eseguibile per piattaforma, senza librerie da installare.
+# Linux usa musl (statico di natura); Windows MSVC si lega al runtime C in modo statico. Le build di sviluppo
+# su Windows usano x86_64-pc-windows-gnu (vedi docs/spec/avanzamento-codice.md).
+
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.arm-unknown-linux-musleabihf]
+# ARMv6 con VFPv2: parte su Raspberry Pi Zero e 1 e anche su ARMv7
+rustflags = ["-C", "target-cpu=arm1176jzf-s"]
