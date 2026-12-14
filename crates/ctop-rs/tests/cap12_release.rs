@@ -60,5 +60,5 @@ fn req_227_a_tag_with_a_dash_is_a_beta_pre_release() {
     assert!(wf.contains("prerelease: ${{ contains(github.ref_name, '-') }}"));
     // la versione del tag deve essere quella del workspace, beta compresa
     assert!(wf.contains("grep -q \"^version = \\\"$VERSION\\\"\" Cargo.toml"));
-    assert!(read("Cargo.toml").contains("version = \"0.9.0-beta1\""), "la prima beta");
+    assert!(read("Cargo.toml").contains("version = \"0.9.0-beta2\""), "la beta in uscita");
 }

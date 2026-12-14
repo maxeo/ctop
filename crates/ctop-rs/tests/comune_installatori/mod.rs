@@ -22,6 +22,16 @@ pub fn path_without_ctop() -> Vec<PathBuf> {
         .collect()
 }
 
+/// Scrive un programma finto, eseguibile anche su Linux e macOS (altrimenti `sh` lo salta e usa quello vero).
+pub fn write_program(path: &Path, text: &str) {
+    std::fs::write(path, text).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
 /// Il percorso con `/` (la shell di Git su Windows li accetta).
 pub fn posix(p: &Path) -> String {
     p.to_string_lossy().replace('\\', "/")
@@ -68,7 +78,8 @@ pub fn publish(web: &Path, repo: &str, version: &str, files: &[(&str, Vec<u8>)],
 
 /// Il programma `sh`, se c'è (su Windows quello di Git).
 pub fn find_sh() -> Option<String> {
-    let mut candidates = vec!["sh".to_string()];
+    // un percorso assoluto: su Linux il programma si cerca nel PATH dato al figlio, che in alcuni test è vuoto
+    let mut candidates = vec!["/bin/sh".to_string(), "sh".to_string()];
     if cfg!(windows) {
         candidates.push(r"C:\Program Files\Git\bin\sh.exe".into());
         candidates.push(r"C:\Program Files\Git\usr\bin\sh.exe".into());

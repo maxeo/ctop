@@ -8,7 +8,7 @@ mod comune_installatori;
 use std::path::Path;
 use std::process::Command;
 
-use comune_installatori::{Run, TempDir, find_sh, path_without_ctop, posix, publish, repo_root};
+use comune_installatori::{Run, TempDir, find_sh, path_without_ctop, posix, publish, repo_root, write_program};
 
 const REPO: &str = ctop_core::update::REPO;
 
@@ -59,8 +59,8 @@ impl Sandbox {
         for d in ["bin", "web", "dest", "home"] {
             std::fs::create_dir_all(tmp.path(d)).unwrap();
         }
-        std::fs::write(tmp.path("bin/curl"), FAKE_CURL).unwrap();
-        std::fs::write(tmp.path("bin/uname"), FAKE_UNAME).unwrap();
+        write_program(&tmp.path("bin/curl"), FAKE_CURL);
+        write_program(&tmp.path("bin/uname"), FAKE_UNAME);
         publish(&tmp.path("web"), REPO, "0.9.0", &[("ctop-0.9.0-linux-amd64", fake_binary("0.9.0"))], None);
         Some(Sandbox { sh, tmp })
     }
@@ -272,7 +272,7 @@ fn req_182_latest_release_lookup() {
 #[test]
 fn req_186_podman_note_only_on_first_install() {
     let Some(s) = Sandbox::new("sh186") else { return };
-    std::fs::write(s.tmp.path("bin/podman"), "#!/bin/sh\nexit 0\n").unwrap();
+    write_program(&s.tmp.path("bin/podman"), "#!/bin/sh\nexit 0\n");
     let uid = Run::from(Command::new(&s.sh).args(["-c", "id -u"]).output().unwrap()).out.trim().to_string();
     let r = s.run(&["--version", "0.9.0", "--dir", &s.dest()], &[]);
     if uid == "0" || Path::new("/var/run/docker.sock").exists() || Path::new("/run/podman/podman.sock").exists() {
