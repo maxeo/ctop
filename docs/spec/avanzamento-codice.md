@@ -483,8 +483,10 @@ raggiunge GitHub in TLS e, finché il repository non esiste, risponde `impossibi
 ## Beta di ctop: `update --beta` e `update --install` (2026-12-14)
 
 - D1 risolta: l'eseguibile si chiama `ctop` (`[[bin]]` del crate `ctop-rs`, `PROG` in `main.rs`), le release
-  sono su `maxeo/ctop` come pre-release `v0.9.0-beta<n>`; la prima pubblicata è `0.9.0-beta2` (versione del workspace): il tag `v0.9.0-beta1` è rimasto senza
-  release perché il workflow si è fermato sui test di `install.sh` su Linux (programmi finti non eseguibili).
+  sono su `maxeo/ctop` come pre-release `v0.9.0-beta<n>`; la prima pubblicata è `0.9.0-beta3` (versione del workspace). I tag `v0.9.0-beta1` e `v0.9.0-beta2` sono
+  rimasti senza release: il primo si è fermato sui test di `install.sh` su Linux (programmi finti non
+  eseguibili), il secondo sui runner `macos-13` e `macos-14`, non più disponibili (ora `macos-latest` per tutti e
+  due i target macOS).
 - `update --beta` (REQ-225): release più alta dall'elenco dell'API, se non risponde dal feed `releases.atom`.
   `update --install <versione>` (REQ-226): controlla la pagina della release e installa anche una versione
   più vecchia. Confronto con le pre-release (REQ-169) in `update/version.rs`, uguale a quello di ctop Go 0.8.21.
