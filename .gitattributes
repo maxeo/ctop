@@ -1,1 +1,4 @@
-* -text
+# Tutti i file di testo con fine riga LF, anche su Windows.
+* text=auto eol=lf
+# Risposte HTTP registrate dai motori veri: byte per byte, con i loro CRLF.
+**/tests/registrate/** -text
