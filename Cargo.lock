@@ -155,7 +155,7 @@ dependencies = [
 
 [[package]]
 name = "ctop-core"
-version = "0.1.0"
+version = "0.9.0-beta1"
 dependencies = [
  "ratatui",
  "regex",
@@ -165,7 +165,7 @@ dependencies = [
 
 [[package]]
 name = "ctop-engine"
-version = "0.1.0"
+version = "0.9.0-beta1"
 dependencies = [
  "ctop-core",
  "libc",
@@ -176,7 +176,7 @@ dependencies = [
 
 [[package]]
 name = "ctop-rs"
-version = "0.1.0"
+version = "0.9.0-beta1"
 dependencies = [
  "crossterm",
  "ctop-core",

@@ -1,5 +1,5 @@
-# Release di ctop-rs (REQ-177, REQ-178, REQ-201, REQ-202): parte da un tag v* e pubblica, per la versione X,
-# ctop-rs-X-linux-amd64, -linux-arm64, -linux-arm (ARMv6 hard-float, parte anche su ARMv7), -darwin-amd64,
+# Release di ctop in Rust (REQ-177, REQ-178, REQ-201, REQ-202): parte da un tag v* e pubblica, per la versione X,
+# ctop-X-linux-amd64, -linux-arm64, -linux-arm (ARMv6 hard-float, parte anche su ARMv7), -darwin-amd64,
 # -darwin-arm64, -windows-amd64.exe, il file sha256sums.txt e l'immagine container per linux/amd64 e
 # linux/arm64. Gli eseguibili Linux sono statici (musl), quello di Windows ha il runtime C statico: ognuno
 # parte su un sistema pulito senza installare altro. Preparato e non ancora eseguito.
@@ -63,10 +63,10 @@ jobs:
             cargo build --release --locked --target ${{ matrix.target }}
           fi
           mkdir -p dist
-          cp "target/${{ matrix.target }}/release/ctop-rs${{ matrix.ext }}" "dist/ctop-rs-$VERSION-${{ matrix.suffix }}${{ matrix.ext }}"
+          cp "target/${{ matrix.target }}/release/ctop${{ matrix.ext }}" "dist/ctop-$VERSION-${{ matrix.suffix }}${{ matrix.ext }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: ctop-rs-${{ matrix.suffix }}
+          name: ctop-${{ matrix.suffix }}
           path: dist/*
 
   release:
@@ -79,17 +79,19 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
-          pattern: ctop-rs-*
+          pattern: ctop-*
           merge-multiple: true
       - name: Checksums
         run: |
           cd dist
-          ls ctop-rs-* | wc -l | grep -qx 6
-          sha256sum ctop-rs-* > sha256sums.txt
+          ls ctop-* | wc -l | grep -qx 6
+          sha256sum ctop-* > sha256sums.txt
       - uses: softprops/action-gh-release@v2
         with:
           files: dist/*
           generate_release_notes: true
+          # REQ-225: un tag con "-" (0.9.0-beta1) è una beta, che `update` senza --beta non vede
+          prerelease: ${{ contains(github.ref_name, '-') }}
 
   image:
     needs: build
@@ -103,7 +105,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
-          pattern: ctop-rs-linux-*
+          pattern: ctop-linux-*
           merge-multiple: true
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
@@ -125,4 +127,4 @@ jobs:
           push: true
           tags: |
             ghcr.io/${{ github.repository }}:${{ steps.v.outputs.version }}
-            ghcr.io/${{ github.repository }}:latest
+            ${{ !contains(github.ref_name, '-') && format('ghcr.io/{0}:latest', github.repository) || '' }}

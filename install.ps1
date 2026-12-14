@@ -1,10 +1,10 @@
-# Install or update ctop-rs on Windows from GitHub releases.
+# Install or update ctop on Windows from GitHub releases.
 #
-#   irm https://raw.githubusercontent.com/maxeo/ctop-rs/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/maxeo/ctop/master/install.ps1 | iex
 #
 # With options:
 #
-#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/maxeo/ctop-rs/main/install.ps1))) -Version 0.8.12
+#   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/maxeo/ctop/master/install.ps1))) -Version 0.8.12
 #
 # or set them as environment variables before the first command:
 # CTOP_VERSION, CTOP_DIR, CTOP_REPO, CTOP_NO_VERIFY=1, CTOP_NO_PATH=1,
@@ -17,7 +17,7 @@
 param(
     [string]$Version = $env:CTOP_VERSION,
     [string]$Dir = $env:CTOP_DIR,
-    [string]$Repo = $(if ($env:CTOP_REPO) { $env:CTOP_REPO } else { 'maxeo/ctop-rs' }),
+    [string]$Repo = $(if ($env:CTOP_REPO) { $env:CTOP_REPO } else { 'maxeo/ctop' }),
     [switch]$NoVerify = ($env:CTOP_NO_VERIFY -eq '1'),
     [switch]$NoPath = ($env:CTOP_NO_PATH -eq '1'),
     [switch]$Uninstall = ($env:CTOP_UNINSTALL -eq '1'),
@@ -40,12 +40,12 @@ function Install-CtopRs {
 Usage: install.ps1 [options]
 
   -Version X    install version X (e.g. 0.8.12); default: latest release
-  -Dir DIR      install into DIR; default: where ctop-rs.exe already is,
-                otherwise $env:LOCALAPPDATA\Programs\ctop-rs
-  -Repo O/N     GitHub repository; default: maxeo/ctop-rs
+  -Dir DIR      install into DIR; default: where ctop.exe already is,
+                otherwise $env:LOCALAPPDATA\Programs\ctop
+  -Repo O/N     GitHub repository; default: maxeo/ctop
   -NoVerify     skip the sha256 check against sha256sums.txt
   -NoPath       do not add DIR to the user's PATH
-  -Uninstall    remove ctop-rs.exe from DIR (or from where it is found), and
+  -Uninstall    remove ctop.exe from DIR (or from where it is found), and
                 DIR from the user's PATH
   -Help         show this help
 "@
@@ -55,23 +55,23 @@ Usage: install.ps1 [options]
     # --- target directory ---------------------------------------------------
 
     if (-not $Dir) {
-        $existing = Get-Command ctop-rs.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+        $existing = Get-Command ctop.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if ($existing) {
             $Dir = Split-Path -Parent $existing.Source
         } else {
-            $Dir = Join-Path $env:LOCALAPPDATA 'Programs\ctop-rs'
+            $Dir = Join-Path $env:LOCALAPPDATA 'Programs\ctop'
         }
     }
     $Dir = [IO.Path]::GetFullPath($Dir)
-    $target = Join-Path $Dir 'ctop-rs.exe'
+    $target = Join-Path $Dir 'ctop.exe'
 
     if ($Uninstall) {
         if (-not (Test-Path $target)) {
-            Write-Error "install.ps1: ctop-rs.exe not found in $Dir"
+            Write-Error "install.ps1: ctop.exe not found in $Dir"
             return
         }
         Remove-Item -Force $target
-        Remove-Item -Force (Join-Path $Dir 'ctop-rs.exe.old') -ErrorAction SilentlyContinue
+        Remove-Item -Force (Join-Path $Dir 'ctop.exe.old') -ErrorAction SilentlyContinue
         Write-Host "removed $target"
         if (Remove-UserPath $Dir) {
             Write-Host "removed $Dir from the user's PATH"
@@ -87,7 +87,7 @@ Usage: install.ps1 [options]
     # only an amd64 build exists; Windows on ARM runs it through emulation
     $arch = 'amd64'
     if (-not [Environment]::Is64BitOperatingSystem) {
-        Write-Error 'install.ps1: ctop-rs needs a 64-bit Windows'
+        Write-Error 'install.ps1: ctop needs a 64-bit Windows'
         return
     }
 
@@ -103,31 +103,31 @@ Usage: install.ps1 [options]
     }
     $Version = $Version -replace '^v', ''
 
-    $file = "ctop-rs-$Version-windows-$arch.exe"
+    $file = "ctop-$Version-windows-$arch.exe"
     $base = "https://github.com/$Repo/releases/download/v$Version"
 
     if (Test-Path $target) {
         $current = ''
         try {
             $out = & $target -v 2>$null
-            if ("$out" -match '^ctop-rs version ([^,]+)') { $current = $Matches[1] }
+            if ("$out" -match '^ctop version ([^,]+)') { $current = $Matches[1] }
         } catch { }
         if ($current -eq $Version) {
-            Write-Host "ctop-rs $Version is already installed in $target"
+            Write-Host "ctop $Version is already installed in $target"
             return
         }
         if (-not $current) { $current = 'unknown' }
         Write-Host "updating ${target}: $current -> $Version"
     } else {
-        Write-Host "installing ctop-rs $Version (windows/$arch) into $target"
+        Write-Host "installing ctop $Version (windows/$arch) into $target"
     }
 
     # --- download, verify, install ------------------------------------------
 
-    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("ctop-rs-" + [Guid]::NewGuid().ToString('N'))
+    $tmp = Join-Path ([IO.Path]::GetTempPath()) ("ctop-" + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $tmp | Out-Null
     try {
-        $download = Join-Path $tmp 'ctop-rs.exe'
+        $download = Join-Path $tmp 'ctop.exe'
         Write-Host "downloading $base/$file"
         try {
             Invoke-WebRequest -UseBasicParsing -Uri "$base/$file" -OutFile $download -TimeoutSec 300
@@ -162,9 +162,9 @@ Usage: install.ps1 [options]
         if (-not (Test-Path $Dir)) {
             New-Item -ItemType Directory -Path $Dir | Out-Null
         }
-        # a running ctop-rs.exe cannot be overwritten, but it can be renamed:
+        # a running ctop.exe cannot be overwritten, but it can be renamed:
         # move it aside, then put the new one in its place
-        $old = Join-Path $Dir 'ctop-rs.exe.old'
+        $old = Join-Path $Dir 'ctop.exe.old'
         Remove-Item -Force $old -ErrorAction SilentlyContinue
         if (Test-Path $target) {
             Move-Item -Force $target $old

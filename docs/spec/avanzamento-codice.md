@@ -477,5 +477,22 @@ raggiunge GitHub in TLS e, finché il repository non esiste, risponde `impossibi
   (mockup); REQ-109 ricerca attiva dopo `no match` (mockup); REQ-87 prima pagina che riempie la vista (mockup);
   nota della rete dell'host anche dagli indirizzi; ambiente del `mock` ridotto; PIDs a `-` se non in esecuzione;
   `/` apre il filtro con Env nascosto (mockup).
-- Decisioni ancora aperte nell'SRS: repository e ramo (proposta usata), D2, D5, D12 (vedi le fasi 1 e 2),
-  testi italiani nuovi da approvare (fasi 4 e 5).
+- Decisioni ancora aperte nell'SRS: D2, D5, D12 (vedi le fasi 1 e 2), testi italiani nuovi da approvare
+  (fasi 4 e 5).
+
+## Beta di ctop: `update --beta` e `update --install` (2026-12-14)
+
+- D1 risolta: l'eseguibile si chiama `ctop` (`[[bin]]` del crate `ctop-rs`, `PROG` in `main.rs`), le release
+  sono su `maxeo/ctop` come pre-release `v0.9.0-beta<n>`; la prima è `0.9.0-beta1` (versione del workspace).
+- `update --beta` (REQ-225): release più alta dall'elenco dell'API, se non risponde dal feed `releases.atom`.
+  `update --install <versione>` (REQ-226): controlla la pagina della release e installa anche una versione
+  più vecchia. Confronto con le pre-release (REQ-169) in `update/version.rs`, uguale a quello di ctop Go 0.8.21.
+- Gli installatori si scaricano dal ramo `master` di `maxeo/ctop` (quelli di ctop Go, che installano ogni
+  versione): così dalla beta si torna al Go con `ctop update --install 0.8.20`. File di release `ctop-X-...`
+  come quelli del Go. Workflow (REQ-227): pre-release per i tag con `-`, `latest` dell'immagine solo per le
+  stabili.
+- Test: `cap09_aggiornamento.rs` (`req_225_*`, `req_226_*`), `cap12_release.rs` (`req_227_*`). I test degli
+  installatori tolgono dal PATH le cartelle che hanno già un `ctop`: con il nome nuovo, `install.ps1` aveva
+  trovato e sostituito il `ctop.exe` installato davvero (rimesso con la release Go 0.8.20).
+- Prova a mano su Windows con GitHub vero: `update --check`, `--check --beta`, `--install 9.9.9`, e downgrade
+  dalla build 0.9.0-beta1 al Go 0.8.20 riuscito. 334 test passati, 2 ignorati; clippy e fmt puliti.

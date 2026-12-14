@@ -202,7 +202,9 @@ pub fn it(text: Text) -> Option<&'static str> {
 
         HelpTitle => "{prog} - visualizzatore interattivo dei container",
         HelpUsage => "uso: {prog} [opzioni]",
-        HelpUsageUpdate => "     {prog} update [--check]   aggiorna all'ultima release (--check: dice solo se c'è)",
+        HelpUsageUpdate => {
+            "     {prog} update [--check] [--beta] [--install VERSIONE]\n                             aggiorna all'ultima release (--check: dice solo se c'è,\n                             --beta: beta comprese, --install: quella versione,\n                             anche più vecchia)"
+        }
         HelpOptions => "opzioni:",
         HelpConnectors => "connettori disponibili: {list}",
         HelpDefault => "(predefinito {value})",
@@ -247,11 +249,26 @@ pub fn it(text: Text) -> Option<&'static str> {
         UpdateDownloadFailed => "{prog} update: impossibile scaricare {url}: {cause}",
         UpdateInstallerFailed => "{prog} update: {installer} non è riuscito: {cause}",
         UpdateReleases => "Release: https://github.com/{repo}/releases",
-        UpdateUsage => "uso: {prog} update [--check]",
+        UpdateUsage => "uso: {prog} update [--check] [--beta] [--install VERSIONE]",
         UpdateUsageText1 => "Aggiorna {prog} all'ultima release GitHub di {repo} con l'installatore",
         UpdateUsageText2 => "ufficiale (install.sh, o install.ps1 su Windows), al posto",
         UpdateUsageText3 => "dell'eseguibile in uso.",
         UpdateFlagCheck => "dice solo se esiste una release più nuova",
+        UpdateFlagBeta => "considera anche le beta (pre-release)",
+        UpdateFlagInstall => "installa proprio questa versione, anche più vecchia (downgrade)",
+        UpdateUpToDateBeta => "{prog} {current} è aggiornato (ultima release, beta comprese: {latest})",
+        UpdateAvailableBeta => {
+            "è disponibile una nuova versione di {prog}: {current} -> {latest} (esegui \"{prog} update --beta\")"
+        }
+        UpdateDevBuildBeta => {
+            "questo {prog} è una build di sviluppo ({current}); l'ultima release, beta comprese, è {latest}"
+        }
+        UpdateNoLatestBeta => "{prog} update: impossibile trovare l'ultima release, beta comprese: {cause}",
+        UpdateInstallConflict => "{prog} update: --install non si può usare con --check o --beta",
+        UpdateReleaseNotFound => "{prog} update: impossibile trovare la release {version}: {cause}",
+        UpdateNoSuchRelease => "la release non esiste",
+        UpdateNotAVersion => "\"{version}\" non è un numero di versione (per esempio 0.8.20 o 0.9.0-beta1)",
+        UpdateAlreadyInstalled => "{prog} {current} è già installato",
 
         SvTooSmall => "schermo troppo piccolo!",
         SvPanelContainer => "Container",

@@ -8,7 +8,7 @@ mod comune_installatori;
 use std::path::Path;
 use std::process::Command;
 
-use comune_installatori::{Run, TempDir, find_sh, posix, publish, repo_root};
+use comune_installatori::{Run, TempDir, find_sh, path_without_ctop, posix, publish, repo_root};
 
 const REPO: &str = ctop_core::update::REPO;
 
@@ -41,7 +41,7 @@ const FAKE_UNAME: &str = "#!/bin/sh\ncase \"$1\" in -s) echo \"$FAKE_UNAME_S\";;
 
 /// Un eseguibile finto della release `v`: scrive la riga di `-v` (REQ-157).
 fn fake_binary(v: &str) -> Vec<u8> {
-    format!("#!/bin/sh\necho \"ctop-rs version {v}, build test\"\n").into_bytes()
+    format!("#!/bin/sh\necho \"ctop version {v}, build test\"\n").into_bytes()
 }
 
 struct Sandbox {
@@ -61,7 +61,7 @@ impl Sandbox {
         }
         std::fs::write(tmp.path("bin/curl"), FAKE_CURL).unwrap();
         std::fs::write(tmp.path("bin/uname"), FAKE_UNAME).unwrap();
-        publish(&tmp.path("web"), REPO, "0.9.0", &[("ctop-rs-0.9.0-linux-amd64", fake_binary("0.9.0"))], None);
+        publish(&tmp.path("web"), REPO, "0.9.0", &[("ctop-0.9.0-linux-amd64", fake_binary("0.9.0"))], None);
         Some(Sandbox { sh, tmp })
     }
 
@@ -70,10 +70,7 @@ impl Sandbox {
     }
 
     fn run(&self, args: &[&str], env: &[(&str, &str)]) -> Run {
-        let path = std::env::join_paths(
-            std::iter::once(self.tmp.path("bin")).chain(std::env::split_paths(&std::env::var_os("PATH").unwrap())),
-        )
-        .unwrap();
+        let path = std::env::join_paths(std::iter::once(self.tmp.path("bin")).chain(path_without_ctop())).unwrap();
         let mut c = Command::new(&self.sh);
         c.arg(posix(&repo_root().join("install.sh")))
             .args(args)
@@ -126,12 +123,12 @@ fn req_177_req_183_req_185_install_then_already_installed() {
     let dest = s.dest();
     let r = s.run(&["--version", "0.9.0", "--dir", &dest], &[]);
     assert_eq!(r.code, 0, "{r:?}");
-    let target = format!("{dest}/ctop-rs");
-    let file = "ctop-rs-0.9.0-linux-amd64";
+    let target = format!("{dest}/ctop");
+    let file = "ctop-0.9.0-linux-amd64";
     assert_eq!(
         r.out,
         format!(
-            "installing ctop-rs 0.9.0 (linux/amd64) into {target}\ndownloading {}/{file}\nctop-rs version 0.9.0, build test\nnote: {dest} is not in PATH\n",
+            "installing ctop 0.9.0 (linux/amd64) into {target}\ndownloading {}/{file}\nctop version 0.9.0, build test\nnote: {dest} is not in PATH\n",
             base("0.9.0")
         )
     );
@@ -143,9 +140,9 @@ fn req_177_req_183_req_185_install_then_already_installed() {
     }
     assert!(s.requests().contains(&format!("{}/sha256sums.txt", base("0.9.0"))));
     let again = s.run(&["-v", "0.9.0", "-d", &dest], &[]);
-    assert_eq!(again.out, format!("ctop-rs 0.9.0 is already installed in {target}\n"));
+    assert_eq!(again.out, format!("ctop 0.9.0 is already installed in {target}\n"));
     // una versione diversa già installata
-    std::fs::write(&target, b"#!/bin/sh\necho \"ctop-rs version 0.8.0, build x\"\n").unwrap();
+    std::fs::write(&target, b"#!/bin/sh\necho \"ctop version 0.8.0, build x\"\n").unwrap();
     let up = s.run(&["--version", "v0.9.0", "--dir", &dest], &[]);
     assert!(up.out.starts_with(&format!("updating {target}: 0.8.0 -> 0.9.0\n")), "{}", up.out);
 }
@@ -155,15 +152,15 @@ fn req_183_download_failed() {
     let Some(s) = Sandbox::new("sh183b") else { return };
     let r = s.run(&["--version", "0.9.1", "--dir", &s.dest()], &[]);
     assert_eq!(r.code, 1);
-    let url = format!("{}/ctop-rs-0.9.1-linux-amd64", base("0.9.1"));
+    let url = format!("{}/ctop-0.9.1-linux-amd64", base("0.9.1"));
     assert!(r.err.ends_with(&format!("install.sh: download failed: {url}\n")), "{}", r.err);
-    assert!(!s.tmp.path("dest/ctop-rs").exists());
+    assert!(!s.tmp.path("dest/ctop").exists());
 }
 
 #[test]
 fn req_184_checksum_verification() {
     let Some(s) = Sandbox::new("sh184") else { return };
-    let file = "ctop-rs-0.9.0-linux-amd64";
+    let file = "ctop-0.9.0-linux-amd64";
     let web = s.tmp.path("web");
     publish(&web, REPO, "0.9.0", &[(file, fake_binary("0.9.0"))], Some(&format!("{} *{file}\n", "0".repeat(64))));
     let r = s.run(&["--version", "0.9.0", "--dir", &s.dest()], &[]);
@@ -184,7 +181,7 @@ fn req_184_checksum_verification() {
         base("0.9.0")
     );
     assert!(r.err.ends_with(&msg), "{}", r.err);
-    assert!(!s.tmp.path("dest/ctop-rs").exists(), "nothing installed on error");
+    assert!(!s.tmp.path("dest/ctop").exists(), "nothing installed on error");
     let ok = s.run(&["--version", "0.9.0", "--dir", &s.dest(), "--no-verify"], &[]);
     assert_eq!(ok.code, 0, "{ok:?}");
 }
@@ -195,15 +192,14 @@ fn req_180_target_directory() {
     // ~/ espanso
     let r = s.run(&["--version", "0.9.0", "--dir", "~/bin"], &[]);
     assert_eq!(r.code, 0, "{r:?}");
-    assert!(s.tmp.path("home/bin/ctop-rs").is_file());
-    // senza --dir: dove ctop-rs è già nel PATH
+    assert!(s.tmp.path("home/bin/ctop").is_file());
+    // senza --dir: dove ctop è già nel PATH
     let dirs = [s.tmp.path("home/bin"), s.tmp.path("bin")];
-    let path = std::env::join_paths(dirs.into_iter().chain(std::env::split_paths(&std::env::var_os("PATH").unwrap())))
-        .unwrap();
+    let path = std::env::join_paths(dirs.into_iter().chain(path_without_ctop())).unwrap();
     let r = s.run(&["--version", "0.9.0"], &[("PATH", &path.to_string_lossy())]);
-    // la shell di Git scrive la cartella a modo suo (/tmp/...): conta che sia quella dove ctop-rs è nel PATH
-    assert!(r.out.starts_with("ctop-rs 0.9.0 is already installed in "), "{}", r.out);
-    assert!(r.out.ends_with("/home/bin/ctop-rs\n"), "{}", r.out);
+    // la shell di Git scrive la cartella a modo suo (/tmp/...): conta che sia quella dove ctop è nel PATH
+    assert!(r.out.starts_with("ctop 0.9.0 is already installed in "), "{}", r.out);
+    assert!(r.out.ends_with("/home/bin/ctop\n"), "{}", r.out);
 }
 
 #[test]
@@ -234,7 +230,7 @@ fn req_181_platform_and_architecture() {
     {
         let r = s.run(&a, &[("FAKE_UNAME_M", m)]);
         assert!(
-            r.err.contains(&format!("ctop-rs-0.9.0-{file}")) || r.out.contains(&format!("ctop-rs-0.9.0-{file}")),
+            r.err.contains(&format!("ctop-0.9.0-{file}")) || r.out.contains(&format!("ctop-0.9.0-{file}")),
             "{m}: {r:?}"
         );
     }
@@ -248,7 +244,7 @@ fn req_182_latest_release_lookup() {
     let r = s.run(&["--dir", &dest], &[("FAKE_LATEST", &latest)]);
     assert_eq!(r.code, 0, "{r:?}");
     assert!(
-        r.out.starts_with(&format!("looking up the latest release of {REPO}...\ninstalling ctop-rs 0.9.0")),
+        r.out.starts_with(&format!("looking up the latest release of {REPO}...\ninstalling ctop 0.9.0")),
         "{}",
         r.out
     );
@@ -263,7 +259,7 @@ fn req_182_latest_release_lookup() {
     let r = s.run(&["--dir", &dest], &[]);
     assert_eq!(
         r.out,
-        format!("looking up the latest release of {REPO}...\nctop-rs 0.9.0 is already installed in {dest}/ctop-rs\n")
+        format!("looking up the latest release of {REPO}...\nctop 0.9.0 is already installed in {dest}/ctop\n")
     );
     std::fs::remove_file(api.join("latest")).unwrap();
     let r = s.run(&["--dir", &dest], &[]);
@@ -290,7 +286,7 @@ fn req_186_podman_note_only_on_first_install() {
         "{}",
         r.out
     );
-    std::fs::remove_file(s.tmp.path("dest/ctop-rs")).unwrap();
+    std::fs::remove_file(s.tmp.path("dest/ctop")).unwrap();
     let up = s.run(&["--version", "0.9.0", "--dir", &s.dest()], &[("CTOP_UPDATE", "1")]);
     assert!(!up.out.contains("note: Podman"), "{}", up.out);
 }
@@ -301,9 +297,9 @@ fn req_187_uninstall() {
     let dest = s.dest();
     assert_eq!(s.run(&["--version", "0.9.0", "--dir", &dest], &[]).code, 0);
     let r = s.run(&["--uninstall", "--dir", &dest], &[]);
-    assert_eq!((r.code, r.out.as_str()), (0, format!("removed {dest}/ctop-rs\n").as_str()));
+    assert_eq!((r.code, r.out.as_str()), (0, format!("removed {dest}/ctop\n").as_str()));
     let r = s.run(&["--uninstall", "--dir", &dest], &[]);
-    assert_eq!((r.code, r.err.as_str()), (1, format!("install.sh: ctop-rs not found in {dest}\n").as_str()));
+    assert_eq!((r.code, r.err.as_str()), (1, format!("install.sh: ctop not found in {dest}\n").as_str()));
 }
 
 #[test]

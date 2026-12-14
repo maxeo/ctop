@@ -231,7 +231,7 @@ texts! {
     // ---- capitolo 8: aiuto ed errori delle opzioni (REQ-158 - REQ-160, REQ-14, REQ-212, REQ-220) ----
     HelpTitle => "{prog} - interactive container viewer",
     HelpUsage => "usage: {prog} [options]",
-    HelpUsageUpdate => "       {prog} update [--check]   update to the latest release (--check: only tell)",
+    HelpUsageUpdate => "       {prog} update [--check] [--beta] [--install VERSION]\n                               update to the latest release (--check: only tell,\n                               --beta: betas included, --install: that version,\n                               also an older one)",
     HelpOptions => "options:",
     HelpConnectors => "available connectors: {list}",
     HelpDefault => "(default {value})",
@@ -271,11 +271,23 @@ texts! {
     UpdateDownloadFailed => "{prog} update: cannot download {url}: {cause}",
     UpdateInstallerFailed => "{prog} update: {installer} failed: {cause}",
     UpdateReleases => "Releases: https://github.com/{repo}/releases",
-    UpdateUsage => "usage: {prog} update [--check]",
+    UpdateUsage => "usage: {prog} update [--check] [--beta] [--install VERSION]",
     UpdateUsageText1 => "Updates {prog} to the latest GitHub release of {repo} with the official",
     UpdateUsageText2 => "installer (install.sh, or install.ps1 on Windows), in place of the",
     UpdateUsageText3 => "running binary.",
     UpdateFlagCheck => "only tell whether a newer release exists",
+    // ---- capitolo 9: `update --beta` e `update --install` (REQ-225, REQ-226) ----
+    UpdateFlagBeta => "include beta releases (pre-releases)",
+    UpdateFlagInstall => "install this exact version, also an older one (downgrade)",
+    UpdateUpToDateBeta => "{prog} {current} is up to date (latest release, betas included: {latest})",
+    UpdateAvailableBeta => "a new version of {prog} is available: {current} -> {latest} (run \"{prog} update --beta\")",
+    UpdateDevBuildBeta => "this {prog} is a development build ({current}); the latest release, betas included, is {latest}",
+    UpdateNoLatestBeta => "{prog} update: cannot find the latest release, betas included: {cause}",
+    UpdateInstallConflict => "{prog} update: --install cannot be used with --check or --beta",
+    UpdateReleaseNotFound => "{prog} update: cannot find release {version}: {cause}",
+    UpdateNoSuchRelease => "no such release",
+    UpdateNotAVersion => "\"{version}\" is not a version number (e.g. 0.8.20 or 0.9.0-beta1)",
+    UpdateAlreadyInstalled => "{prog} {current} is already installed",
 
     // ---- capitolo 6: vista singola (REQ-117 - REQ-148) ----
     SvTooSmall => "screen too small!",

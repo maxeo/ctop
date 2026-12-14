@@ -1,4 +1,4 @@
-//! Capitolo 9, `update` (REQ-168 - REQ-176, REQ-220): rete, disco e processi finti; le risposte di GitHub sono
+//! Capitolo 9, `update` (REQ-168 - REQ-176, REQ-220, REQ-225, REQ-226): rete, disco e processi finti; le risposte di GitHub sono
 //! quelle registrate in `tests/registrate/github` (API e rinvio di `releases/latest` del repository pubblico di
 //! ctop 0.8.x, stessa forma di quelle di `<repo>`). Nessuna richiesta di rete vera.
 
@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 use ctop_core::i18n::Lang;
 use ctop_core::update::{
-    HttpReply, REPO, UpdateHost, UpdateInput, compare_versions, installer_command, parse_version, run_update,
-    tag_from_url,
+    HttpReply, REPO, UpdateHost, UpdateInput, compare_versions, installer_command, newest_version, parse_version,
+    run_update, tag_from_url, tags_from_feed,
 };
 
 fn recorded(name: &str) -> Vec<u8> {
@@ -29,6 +29,12 @@ fn redirect() -> HttpReply {
 struct FakeHost {
     api: Option<Result<HttpReply, String>>,
     page: Option<Result<HttpReply, String>>,
+    /// L'elenco delle release dell'API (`--beta`).
+    list: Option<Result<HttpReply, String>>,
+    /// Il feed `releases.atom` (`--beta` senza API).
+    feed: Option<Result<HttpReply, String>>,
+    /// La pagina `releases/tag/v<versione>` (`--install`).
+    tag_page: Option<Result<HttpReply, String>>,
     exe: String,
     writable: bool,
     windows: bool,
@@ -56,6 +62,12 @@ impl FakeHost {
 impl UpdateHost for FakeHost {
     fn get(&mut self, url: &str) -> Result<HttpReply, String> {
         self.requests.push(format!("GET {url}"));
+        if url.contains("/releases?") {
+            return self.list.clone().unwrap();
+        }
+        if url.ends_with("/releases.atom") {
+            return self.feed.clone().unwrap();
+        }
         if url.contains("api.github.com") {
             return self.api.clone().unwrap();
         }
@@ -63,6 +75,9 @@ impl UpdateHost for FakeHost {
     }
     fn head(&mut self, url: &str) -> Result<HttpReply, String> {
         self.requests.push(format!("HEAD {url}"));
+        if url.contains("/releases/tag/") {
+            return self.tag_page.clone().unwrap();
+        }
         self.page.clone().unwrap()
     }
     fn current_exe(&mut self) -> Result<String, String> {
@@ -111,7 +126,15 @@ fn req_169_versions_compared_as_numbers() {
     assert_eq!(compare_versions("0.8.9", "0.8.10"), Some(Less));
     assert_eq!(compare_versions("v0.9.0", "0.8.99"), Some(Greater));
     assert_eq!(compare_versions("1.0", "1.0.0"), Some(Equal));
-    assert_eq!(compare_versions("0.9.0-rc1", "0.9.0"), Some(Equal));
+    // REQ-225: una pre-release viene prima della sua release, i numeri delle beta si confrontano come numeri
+    assert_eq!(compare_versions("0.9.0-rc1", "0.9.0"), Some(Less));
+    assert_eq!(compare_versions("0.9.0", "0.9.0-beta1"), Some(Greater));
+    assert_eq!(compare_versions("0.9.0-beta1", "0.8.20"), Some(Greater));
+    assert_eq!(compare_versions("0.9.0-beta1", "0.9.0-beta2"), Some(Less));
+    assert_eq!(compare_versions("0.9.0-beta10", "0.9.0-beta2"), Some(Greater));
+    assert_eq!(compare_versions("0.9.0-beta2", "0.9.0-rc1"), Some(Less));
+    assert_eq!(compare_versions("0.9.0-beta1", "v0.9.0-beta1"), Some(Equal));
+    assert_eq!(compare_versions("0.9.0-beta", "0.9.0-beta1"), Some(Less));
     assert_eq!(compare_versions("0.9.0+abc", "0.9.0"), Some(Equal));
     assert_eq!(compare_versions("dev", "0.8.15"), None);
     assert_eq!(compare_versions("1.2.3.4", "1.2.3"), None);
@@ -195,7 +218,7 @@ fn req_175_official_installer_with_the_update_flag() {
     let (code, out, err) = update(&mut h, &[], "0.1.0", Lang::En);
     assert_eq!((code, err.as_str()), (0, ""));
     assert_eq!(out, "updating ctop-rs 0.1.0 -> 0.8.20 in /usr/local/bin\n");
-    assert_eq!(h.requests.last().unwrap(), &format!("GET https://raw.githubusercontent.com/{REPO}/main/install.sh"));
+    assert_eq!(h.requests.last().unwrap(), &format!("GET https://raw.githubusercontent.com/{REPO}/master/install.sh"));
     let (name, args, script) = &h.ran[0];
     assert_eq!(name, "install.sh");
     assert_eq!(args, &["--version", "0.8.20", "--dir", "/usr/local/bin"]);
@@ -231,7 +254,7 @@ fn req_175_official_installer_with_the_update_flag() {
 #[test]
 fn req_176_usage_and_extra_arguments() {
     let usage = format!(
-        "usage: ctop-rs update [--check]\n\nUpdates ctop-rs to the latest GitHub release of {REPO} with the official\ninstaller (install.sh, or install.ps1 on Windows), in place of the\nrunning binary.\n\noptions:\n  --check\n    \tonly tell whether a newer release exists\n"
+        "usage: ctop-rs update [--check] [--beta] [--install VERSION]\n\nUpdates ctop-rs to the latest GitHub release of {REPO} with the official\ninstaller (install.sh, or install.ps1 on Windows), in place of the\nrunning binary.\n\noptions:\n  --beta\n    \tinclude beta releases (pre-releases)\n  --check\n    \tonly tell whether a newer release exists\n  --install version\n    \tinstall this exact version, also an older one (downgrade)\n"
     );
     let mut h = FakeHost::github();
     assert_eq!(update(&mut h, &["-h"], "0.1.0", Lang::En), (0, String::new(), usage.clone()));
@@ -250,5 +273,154 @@ fn req_220_update_messages_are_translated() {
     let (_, out, _) = update(&mut h, &["--check"], "0.1.0", Lang::It);
     assert_eq!(out, "è disponibile una nuova versione di ctop-rs: 0.1.0 -> 0.8.20 (esegui \"ctop-rs update\")\n");
     let (_, _, err) = update(&mut h, &["-h"], "0.1.0", Lang::It);
-    assert!(err.starts_with("uso: ctop-rs update [--check]\n"), "{err}");
+    assert!(err.starts_with("uso: ctop-rs update [--check] [--beta] [--install VERSIONE]\n"), "{err}");
+}
+
+/// Un elenco dell'API delle release con questi tag, nella forma di GitHub (solo i campi letti).
+fn release_list(tags: &[&str]) -> HttpReply {
+    let items: Vec<String> = tags
+        .iter()
+        .map(|t| format!("{{\"url\":\"x\",\"tag_name\": \"v{t}\",\"draft\":false,\"prerelease\":{}}}", t.contains('-')))
+        .collect();
+    HttpReply { status: 200, headers: vec![], body: format!("[{}]", items.join(",")).into_bytes() }
+}
+
+/// Un feed `releases.atom` con questi tag.
+fn release_feed(tags: &[&str]) -> HttpReply {
+    let entries: String = tags
+        .iter()
+        .map(|t| format!("<entry><link rel=\"alternate\" type=\"text/html\" href=\"https://github.com/{REPO}/releases/tag/v{t}\"/></entry>"))
+        .collect();
+    HttpReply { status: 200, headers: vec![], body: format!("<feed>{entries}</feed>").into_bytes() }
+}
+
+fn status(code: u16) -> Option<Result<HttpReply, String>> {
+    Some(Ok(HttpReply { status: code, headers: vec![], body: Vec::new() }))
+}
+
+#[test]
+fn req_225_newest_version_and_feed_tags() {
+    assert_eq!(newest_version(["0.8.20", "0.9.0-beta1", "0.8.19"]), Some("0.9.0-beta1"));
+    assert_eq!(newest_version(["0.9.0-beta2", "0.9.0-beta10", "0.9.0-beta9"]), Some("0.9.0-beta10"));
+    assert_eq!(newest_version(["0.9.0-beta3", "0.9.0"]), Some("0.9.0"));
+    assert_eq!(newest_version(["nightly", "0.8.20"]), Some("0.8.20"));
+    assert_eq!(newest_version(["nightly"]), None);
+    let feed = String::from_utf8(release_feed(&["0.9.0-beta1", "0.8.20"]).body).unwrap();
+    assert_eq!(tags_from_feed(&feed), ["0.9.0-beta1", "0.8.20"]);
+    assert!(tags_from_feed("<feed></feed>").is_empty());
+}
+
+#[test]
+fn req_225_beta_includes_pre_releases() {
+    // con --beta vale la release più alta dell'elenco, pre-release comprese
+    let mut h = FakeHost::github();
+    h.list = Some(Ok(release_list(&["0.9.0-beta2", "0.9.0-beta10", "0.8.20"])));
+    let (code, out, _) = update(&mut h, &["--check", "--beta"], "0.8.20", Lang::En);
+    assert_eq!(code, 0);
+    assert_eq!(out, "a new version of ctop-rs is available: 0.8.20 -> 0.9.0-beta10 (run \"ctop-rs update --beta\")\n");
+    assert_eq!(h.requests, vec![format!("GET https://api.github.com/repos/{REPO}/releases?per_page=100")]);
+    // già sulla beta più alta
+    let (_, out, _) = update(&mut h, &["--beta"], "0.9.0-beta10", Lang::En);
+    assert_eq!(out, "ctop-rs 0.9.0-beta10 is up to date (latest release, betas included: 0.9.0-beta10)\n");
+    // la release stabile viene dopo le sue beta
+    h.list = Some(Ok(release_list(&["0.9.0", "0.9.0-beta3"])));
+    let (_, out, _) = update(&mut h, &["--beta", "--check"], "0.9.0-beta3", Lang::En);
+    assert!(out.contains("0.9.0-beta3 -> 0.9.0 "), "{out}");
+    // l'installazione usa l'installatore ufficiale con la beta
+    let mut h = FakeHost::github();
+    h.list = Some(Ok(release_list(&["0.9.0-beta1", "0.8.20"])));
+    let (code, out, err) = update(&mut h, &["--beta"], "0.8.20", Lang::En);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(out, "updating ctop-rs 0.8.20 -> 0.9.0-beta1 in /usr/local/bin\n");
+    assert_eq!(h.ran[0].1, ["--version", "0.9.0-beta1", "--dir", "/usr/local/bin"]);
+}
+
+#[test]
+fn req_225_beta_without_pre_releases_and_stable_update_ignores_betas() {
+    // senza --beta la beta pubblicata non conta: vale releases/latest
+    let mut h = FakeHost::github();
+    h.list = Some(Ok(release_list(&["0.9.0-beta1", "0.8.20"])));
+    let (_, out, _) = update(&mut h, &["--check"], "0.8.20", Lang::En);
+    assert_eq!(out, "ctop-rs 0.8.20 is up to date (latest release: 0.8.20)\n");
+    // chi è su una beta non torna indietro con un update normale
+    let (code, out, _) = update(&mut h, &[], "0.9.0-beta1", Lang::En);
+    assert_eq!((code, out.as_str()), (0, "ctop-rs 0.9.0-beta1 is up to date (latest release: 0.8.20)\n"));
+    assert!(h.ran.is_empty());
+}
+
+#[test]
+fn req_225_beta_falls_back_to_the_feed() {
+    let mut h = FakeHost::github();
+    h.list = status(403);
+    h.feed = Some(Ok(release_feed(&["0.9.0-beta2", "0.9.0-beta1", "0.8.20"])));
+    let (code, out, _) = update(&mut h, &["--check", "--beta"], "0.8.20", Lang::En);
+    assert_eq!(code, 0);
+    assert!(out.contains("0.8.20 -> 0.9.0-beta2"), "{out}");
+    assert_eq!(h.requests[1], format!("GET https://github.com/{REPO}/releases.atom"));
+    // né API né feed: errore con la causa dell'API
+    let mut h = FakeHost::github();
+    h.list = Some(Err("timeout".into()));
+    h.feed = status(500);
+    let (code, out, err) = update(&mut h, &["--beta"], "0.8.20", Lang::En);
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert_eq!(err, "ctop-rs update: cannot find the latest release, betas included: timeout\n");
+}
+
+#[test]
+fn req_226_install_an_exact_version_also_older() {
+    // downgrade da una beta all'ultima release in Go
+    let mut h = FakeHost::github();
+    h.tag_page = status(200);
+    let (code, out, err) = update(&mut h, &["--install", "0.8.20"], "0.9.0-beta1", Lang::En);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(out, "updating ctop-rs 0.9.0-beta1 -> 0.8.20 in /usr/local/bin\n");
+    assert_eq!(h.requests[0], format!("HEAD https://github.com/{REPO}/releases/tag/v0.8.20"));
+    assert_eq!(h.ran[0].1, ["--version", "0.8.20", "--dir", "/usr/local/bin"]);
+    // anche nella forma --install=v0.8.19
+    let mut h = FakeHost::github();
+    h.tag_page = status(200);
+    let (code, out, _) = update(&mut h, &["--install=v0.8.19"], "0.8.20", Lang::En);
+    assert_eq!((code, out.as_str()), (0, "updating ctop-rs 0.8.20 -> 0.8.19 in /usr/local/bin\n"));
+    // la stessa versione: niente da fare
+    let mut h = FakeHost::github();
+    h.tag_page = status(200);
+    let (code, out, _) = update(&mut h, &["--install", "0.8.20"], "0.8.20", Lang::En);
+    assert_eq!((code, out.as_str()), (0, "ctop-rs 0.8.20 is already installed\n"));
+    assert!(h.ran.is_empty());
+}
+
+#[test]
+fn req_226_install_errors() {
+    let releases = format!("Releases: https://github.com/{REPO}/releases\n");
+    // release che non esiste
+    let mut h = FakeHost::github();
+    h.tag_page = status(404);
+    let (code, out, err) = update(&mut h, &["--install", "9.9.9"], "0.8.20", Lang::En);
+    assert_eq!((code, out.as_str()), (1, ""));
+    assert_eq!(err, format!("ctop-rs update: cannot find release 9.9.9: no such release\n{releases}"));
+    assert!(h.ran.is_empty());
+    // non è un numero di versione: nessuna richiesta
+    let mut h = FakeHost::github();
+    let (code, _, err) = update(&mut h, &["--install", "pippo"], "0.8.20", Lang::En);
+    assert_eq!(code, 1);
+    assert_eq!(
+        err,
+        format!(
+            "ctop-rs update: cannot find release pippo: \"pippo\" is not a version number (e.g. 0.8.20 or 0.9.0-beta1)\n{releases}"
+        )
+    );
+    assert!(h.requests.is_empty());
+    // senza valore, o insieme a --check o --beta: uso e codice 2
+    let (code, _, err) = update(&mut h, &["--install"], "0.8.20", Lang::En);
+    assert_eq!(code, 2);
+    assert!(err.starts_with("flag needs an argument: -install\nusage: "), "{err}");
+    let (code, _, err) = update(&mut h, &["--install", "0.8.19", "--beta"], "0.8.20", Lang::En);
+    assert_eq!(code, 2);
+    assert!(err.starts_with("ctop-rs update: --install cannot be used with --check or --beta\nusage: "), "{err}");
+    assert!(h.requests.is_empty());
+    // in italiano
+    let mut h = FakeHost::github();
+    h.tag_page = status(404);
+    let (_, _, err) = update(&mut h, &["--install", "9.9.9"], "0.8.20", Lang::It);
+    assert!(err.starts_with("ctop-rs update: impossibile trovare la release 9.9.9: la release non esiste\n"), "{err}");
 }

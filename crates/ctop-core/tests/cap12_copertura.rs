@@ -1,4 +1,4 @@
-//! REQ-203: ogni requisito da REQ-1 a REQ-224 ha almeno un test con il suo numero nel nome (`req_<n>_...`,
+//! REQ-203: ogni requisito da REQ-1 a REQ-227 ha almeno un test con il suo numero nel nome (`req_<n>_...`,
 //! anche più numeri di seguito: `req_3_req_5_...`) in uno dei crate, oppure una voce nella prima colonna di
 //! `docs/spec/verifica-manuale.md` (`REQ-n`, `REQ-a, REQ-b` o l'intervallo `REQ-a - REQ-b`).
 
@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 /// Il numero più alto dei requisiti dell'SRS.
-const LAST_REQ: u32 = 224;
+const LAST_REQ: u32 = 227;
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..")

@@ -120,7 +120,10 @@ fn req_157_version_line_and_exit_0() {
 const HELP_EN: &str = "ctop-rs - interactive container viewer
 
 usage: ctop-rs [options]
-       ctop-rs update [--check]   update to the latest release (--check: only tell)
+       ctop-rs update [--check] [--beta] [--install VERSION]
+                               update to the latest release (--check: only tell,
+                               --beta: betas included, --install: that version,
+                               also an older one)
 
 options:
 

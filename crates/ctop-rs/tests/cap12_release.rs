@@ -23,12 +23,12 @@ fn req_177_req_201_six_release_files_and_checksums() {
         let line = wf.lines().find(|l| l.contains(&format!("target: {target},"))).unwrap_or_else(|| panic!("{target}"));
         assert!(line.contains(&format!("suffix: {suffix}")), "{line}");
     }
-    assert!(wf.contains("\"dist/ctop-rs-$VERSION-${{ matrix.suffix }}${{ matrix.ext }}\""));
+    assert!(wf.contains("\"dist/ctop-$VERSION-${{ matrix.suffix }}${{ matrix.ext }}\""));
     assert!(wf.contains("ext: .exe"));
-    assert!(wf.contains("sha256sum ctop-rs-* > sha256sums.txt"));
+    assert!(wf.contains("sha256sum ctop-* > sha256sums.txt"));
     // gli installatori scaricano gli stessi nomi
     assert!(read("install.sh").contains("FILE=\"$PROG-$VERSION-$OS-$ARCH\""));
-    assert!(read("install.ps1").contains("$file = \"ctop-rs-$Version-windows-$arch.exe\""));
+    assert!(read("install.ps1").contains("$file = \"ctop-$Version-windows-$arch.exe\""));
 }
 
 #[test]
@@ -46,7 +46,19 @@ fn req_202_static_executables() {
 fn req_178_container_image_for_amd64_and_arm64() {
     let wf = read(".github/workflows/release.yml");
     assert!(wf.contains("platforms: linux/amd64,linux/arm64"));
-    assert!(wf.contains(":latest"));
+    // `latest` solo per le release stabili (REQ-227)
+    assert!(
+        wf.contains("${{ !contains(github.ref_name, '-') && format('ghcr.io/{0}:latest', github.repository) || '' }}")
+    );
     let df = read("Dockerfile");
-    assert!(df.contains("FROM scratch") && df.contains("ENTRYPOINT [\"/ctop-rs\"]"));
+    assert!(df.contains("FROM scratch") && df.contains("ENTRYPOINT [\"/ctop\"]"));
+}
+
+#[test]
+fn req_227_a_tag_with_a_dash_is_a_beta_pre_release() {
+    let wf = read(".github/workflows/release.yml");
+    assert!(wf.contains("prerelease: ${{ contains(github.ref_name, '-') }}"));
+    // la versione del tag deve essere quella del workspace, beta compresa
+    assert!(wf.contains("grep -q \"^version = \\\"$VERSION\\\"\" Cargo.toml"));
+    assert!(read("Cargo.toml").contains("version = \"0.9.0-beta1\""), "la prima beta");
 }

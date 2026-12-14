@@ -1,16 +1,16 @@
 #!/bin/sh
-# Install or update ctop-rs from GitHub releases.
+# Install or update ctop from GitHub releases.
 #
-#   curl -fsSL https://raw.githubusercontent.com/maxeo/ctop-rs/main/install.sh | sh
-#   curl -fsSL https://raw.githubusercontent.com/maxeo/ctop-rs/main/install.sh | sh -s -- --version 0.8.9 --dir ~/.local/bin
+#   curl -fsSL https://raw.githubusercontent.com/maxeo/ctop/master/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/maxeo/ctop/master/install.sh | sh -s -- --version 0.8.9 --dir ~/.local/bin
 #
 # POSIX sh; needs curl or wget. Works on Linux (amd64, arm64, armv6/armv7) and macOS.
-# Docker is not needed: ctop-rs also works with Podman alone, and needs neither the docker nor the podman
+# Docker is not needed: ctop also works with Podman alone, and needs neither the docker nor the podman
 # command.
 set -eu
 
-REPO="maxeo/ctop-rs"
-PROG="ctop-rs"
+REPO="maxeo/ctop"
+PROG="ctop"
 VERSION=""
 DIR=""
 ARCH=""
@@ -181,7 +181,7 @@ fi
 
 # --- download, verify, install ---------------------------------------------
 
-TMP=$(mktemp -d 2>/dev/null || mktemp -d -t ctop-rs)
+TMP=$(mktemp -d 2>/dev/null || mktemp -d -t ctop)
 trap 'rm -rf "$TMP"' EXIT INT TERM
 
 echo "downloading $BASE/$FILE"
@@ -219,10 +219,10 @@ case ":$PATH:" in
 *) echo "note: $DIR is not in PATH" ;;
 esac
 
-# Podman without Docker: ctop-rs needs the API socket of podman.socket. No note
-# on an update (ctop-rs update sets CTOP_UPDATE=1: ctop-rs already works there),
-# nor when any Podman socket ctop-rs could use exists. Under sudo the user who
-# ran sudo is the one who runs ctop-rs, usually rootless.
+# Podman without Docker: ctop needs the API socket of podman.socket. No note
+# on an update (ctop update sets CTOP_UPDATE=1: ctop already works there),
+# nor when any Podman socket ctop could use exists. Under sudo the user who
+# ran sudo is the one who runs ctop, usually rootless.
 podman_socket_note() {
 	[ "$OS" = linux ] || return 0
 	[ -z "${CTOP_UPDATE:-}" ] || return 0

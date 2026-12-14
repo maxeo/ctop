@@ -19,8 +19,8 @@ use runtime::clock::SystemClock;
 use runtime::debug_server::{DebugServer, debug_file};
 use runtime::fs::RealConfigFs;
 
-/// Nome dell'eseguibile (`<comando>`, provvisorio, domanda D1).
-const PROG: &str = "ctop-rs";
+/// Nome dell'eseguibile (`<comando>`, domanda D1): è la beta di ctop e prende il suo posto.
+const PROG: &str = "ctop";
 /// Versione del programma.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Identificativo della build, impostato da chi compila le release con `CTOP_RS_BUILD`.

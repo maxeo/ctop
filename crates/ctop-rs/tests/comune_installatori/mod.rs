@@ -13,6 +13,15 @@ pub fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("..")
 }
 
+/// Le cartelle del PATH di sistema senza quelle dove c'è già un `ctop` (quello installato davvero, o quello di
+/// cargo in `target`): gli installatori cercano lì dove installare, e i test non devono mai sostituirlo.
+pub fn path_without_ctop() -> Vec<PathBuf> {
+    std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default())
+        .filter(|p| !p.to_string_lossy().contains("target"))
+        .filter(|p| !["ctop", "ctop.exe"].iter().any(|n| p.join(n).exists()))
+        .collect()
+}
+
 /// Il percorso con `/` (la shell di Git su Windows li accetta).
 pub fn posix(p: &Path) -> String {
     p.to_string_lossy().replace('\\', "/")
@@ -24,7 +33,7 @@ pub struct TempDir(pub PathBuf);
 impl TempDir {
     pub fn new(name: &str) -> Self {
         let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
-        let p = std::env::temp_dir().join(format!("ctop-rs-test-{name}-{}-{nanos}", std::process::id()));
+        let p = std::env::temp_dir().join(format!("ctop-test-{name}-{}-{nanos}", std::process::id()));
         std::fs::create_dir_all(&p).unwrap();
         TempDir(p)
     }
