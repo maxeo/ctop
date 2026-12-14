@@ -158,7 +158,10 @@ func panicExit() {
 var helpMsg = `ctop - interactive container viewer
 
 usage: ctop [options]
-       ctop update [--check]   update to the latest release (--check: only tell)
+       ctop update [--check] [--beta] [--install VERSION]
+                               update to the latest release (--check: only tell,
+                               --beta: betas included, --install: that version,
+                               also an older one)
 
 options:
 `

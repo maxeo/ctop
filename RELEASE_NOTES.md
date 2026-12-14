@@ -1,5 +1,10 @@
 # Release Notes
 
+## v0.8.21 (2026-12-14)
+
+- **`ctop update --beta`**: updates to the newest release, betas included (GitHub pre-releases such as `0.9.0-beta1`); with `--check` it only tells. A beta comes before its release (`0.9.0-beta1` < `0.9.0`) and its numbers compare as numbers (`beta2` < `beta10`). Without `--beta`, `ctop update` keeps to stable releases
+- **`ctop update --install <version>`**: installs that exact release, newer or older, e.g. `ctop update --install 0.8.20` to go back from a beta to the last stable release. An unknown version is reported and nothing is changed
+
 ## v0.8.20 (2026-12-09)
 
 - **Container disk size**: the same values as `docker ps --size`, for Docker and Podman. `size` is the writable layer, i.e. what the container adds on top of its image (the image layers are shared by the containers that use them); `vsize` is the image plus the writable layer. Two optional columns `size` and `vsize` (off by default, enable them from the columns menu) and two sort fields; the single view shows both in its header and in the details of the IO panel. The engine computes them by walking the files of the writable layer, so they are refreshed every 60 s and only while shown: one list call when a column or the sort uses them, otherwise only the container whose single view is open; nothing is asked when they are not shown. runC has no images and shows `-`

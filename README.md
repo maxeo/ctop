@@ -69,7 +69,11 @@ An installed `ctop` updates itself to the latest release:
 ```bash
 ctop update           # download and install the latest release, if newer
 ctop update --check   # only tell whether a newer release exists
+ctop update --beta    # betas included: the newest release, pre-releases too
+ctop update --install 0.8.19   # that exact release, also an older one (downgrade)
 ```
+
+`--beta` also works with `--check`. A beta is a GitHub pre-release such as `0.9.0-beta1`; it comes before its release (`0.9.0-beta1` < `0.9.0`) and its numbers compare as numbers (`beta2` < `beta10`). `--install` goes to any published release, newer or older, so a beta can be left by installing the last stable release again.
 
 It runs the official installer (`install.sh`, or `install.ps1` on Windows) on the running binary, symlinks resolved, so it stays where it is. When that directory is not writable (e.g. `/usr/local/bin`), it stops and says how to run it again with `sudo`; it never asks for a password itself. A Homebrew install is left to `brew upgrade`.
 

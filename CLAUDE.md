@@ -78,7 +78,7 @@ Backends:
 
 ## `ctop update`
 
-`update.go`: `ctop update [--check]` is dispatched in `main()` before flag parsing. It compares `main.version` with the latest release, then runs the official `install.sh --version X --dir <dir of the running binary>` (`install.ps1 -Dir` on Windows, which renames the running exe to `.old`). It never runs sudo: a non-writable directory gives a message.
+`update.go`: `ctop update [--check] [--beta] [--install X]` is dispatched in `main()` before flag parsing. It compares `main.version` with the latest release (`--beta`: the newest release, GitHub pre-releases such as `0.9.0-beta1` included; a pre-release comes before its release and `beta2` < `beta10`), or goes to release X even when it is older (`--install`, a downgrade), then runs the official `install.sh --version X --dir <dir of the running binary>` (`install.ps1 -Dir` on Windows, which renames the running exe to `.old`). It never runs sudo: a non-writable directory gives a message.
 
 ## Conventions
 

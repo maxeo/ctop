@@ -22,7 +22,15 @@ func TestCompareVersions(t *testing.T) {
 		{"0.9.0", "0.8.99", 1, true},
 		{"1.0", "1.0.0", 0, true},
 		{"v0.8.15", "0.8.15", 0, true},
-		{"0.9.0-rc1", "0.9.0", 0, true},
+		{"0.9.0-rc1", "0.9.0", -1, true}, // a pre-release comes before its release
+		{"0.9.0", "0.9.0-beta1", 1, true},
+		{"0.9.0-beta1", "0.8.20", 1, true},
+		{"0.9.0-beta1", "0.9.0-beta2", -1, true},
+		{"0.9.0-beta10", "0.9.0-beta2", 1, true}, // numeric, not lexical
+		{"0.9.0-beta2", "0.9.0-rc1", -1, true},
+		{"0.9.0-beta1", "0.9.0-beta1", 0, true},
+		{"0.9.0-beta", "0.9.0-beta1", -1, true},
+		{"0.9.0+abc", "0.9.0", 0, true},
 		{"dev-build", "0.8.15", 0, false},
 		{"dev-podman", "0.8.15", 0, false},
 		{"", "0.8.15", 0, false},
@@ -34,6 +42,35 @@ func TestCompareVersions(t *testing.T) {
 		if cmp != tt.cmp || known != tt.known {
 			t.Errorf("compareVersions(%q, %q) = %d, %v; want %d, %v", tt.a, tt.b, cmp, known, tt.cmp, tt.known)
 		}
+	}
+}
+
+func TestNewestVersion(t *testing.T) {
+	for _, tt := range []struct {
+		in   []string
+		want string
+	}{
+		{[]string{"0.8.20", "0.9.0-beta1", "0.8.19"}, "0.9.0-beta1"},
+		{[]string{"0.9.0-beta2", "0.9.0-beta10", "0.9.0-beta9"}, "0.9.0-beta10"},
+		{[]string{"0.9.0-beta3", "0.9.0"}, "0.9.0"},
+		{[]string{"nightly", "0.8.20"}, "0.8.20"},
+		{[]string{"nightly"}, ""},
+		{nil, ""},
+	} {
+		if got := newestVersion(tt.in); got != tt.want {
+			t.Errorf("newestVersion(%q) = %q, want %q", tt.in, got, tt.want)
+		}
+	}
+}
+
+func TestTagsFromFeed(t *testing.T) {
+	feed := `<feed><entry><link rel="alternate" type="text/html" href="https://github.com/maxeo/ctop/releases/tag/v0.9.0-beta1"/></entry>` +
+		`<entry><link rel="alternate" type="text/html" href="https://github.com/maxeo/ctop/releases/tag/v0.8.20"/></entry></feed>`
+	if got, want := tagsFromFeed(feed), []string{"0.9.0-beta1", "0.8.20"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("tagsFromFeed = %q, want %q", got, want)
+	}
+	if got := tagsFromFeed("<feed></feed>"); got != nil {
+		t.Errorf("empty feed: %q", got)
 	}
 }
 
