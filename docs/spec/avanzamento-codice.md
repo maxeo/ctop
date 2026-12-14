@@ -499,3 +499,13 @@ raggiunge GitHub in TLS e, finché il repository non esiste, risponde `impossibi
   trovato e sostituito il `ctop.exe` installato davvero (rimesso con la release Go 0.8.20).
 - Prova a mano su Windows con GitHub vero: `update --check`, `--check --beta`, `--install 9.9.9`, e downgrade
   dalla build 0.9.0-beta1 al Go 0.8.20 riuscito. 334 test passati, 2 ignorati; clippy e fmt puliti.
+
+## Suggerimenti per le parole scritte male (2026-12-14)
+
+- REQ-228 in `cli/suggest.rs`: distanza di Damerau-Levenshtein ristretta (come git), al massimo 2 modifiche e
+  meno di metà delle lettere della parola suggerita; solo le parole alla distanza più piccola. Il programma
+  suggerisce e non esegue mai la parola suggerita.
+- Usata in `cli/startup.rs` (opzioni, campo di ordinamento, connettore, comando simile a `update`, che ora è
+  un errore con codice 2 invece di aprire l'interfaccia) e in `update/mod.rs` (opzioni di `update`).
+  Tradotto anche il segnaposto di `--install` (`version`, `versione`).
+- Test: `cap08_suggerimenti.rs` (`req_228_*`). 340 test passati, 2 ignorati; clippy e fmt puliti.

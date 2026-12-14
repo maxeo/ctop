@@ -11,6 +11,7 @@ use std::io::Write;
 
 pub use version::{compare_versions, newest_version, parse_version, tag_from_url, tags_from_feed};
 
+use crate::cli::did_you_mean;
 use crate::i18n::{Lang, Text, tr};
 
 /// Il repository delle release (`<repo>`, domanda D1): quello di ctop, di cui questo programma è la beta.
@@ -93,7 +94,7 @@ pub struct UpdateInput<'a> {
 fn usage(lang: Lang, prog: &str) -> String {
     let p: [(&str, &dyn std::fmt::Display); 2] = [("prog", &prog), ("repo", &REPO)];
     format!(
-        "{}\n\n{}\n{}\n{}\n\n{}\n  --beta\n    \t{}\n  --check\n    \t{}\n  --install version\n    \t{}\n",
+        "{}\n\n{}\n{}\n{}\n\n{}\n  --beta\n    \t{}\n  --check\n    \t{}\n  --install {}\n    \t{}\n",
         tr(lang, Text::UpdateUsage, &p),
         tr(lang, Text::UpdateUsageText1, &p),
         tr(lang, Text::UpdateUsageText2, &p),
@@ -101,6 +102,7 @@ fn usage(lang: Lang, prog: &str) -> String {
         tr(lang, Text::HelpOptions, &[]),
         tr(lang, Text::UpdateFlagBeta, &[]),
         tr(lang, Text::UpdateFlagCheck, &[]),
+        tr(lang, Text::UpdateInstallArg, &[]),
         tr(lang, Text::UpdateFlagInstall, &[]),
     )
 }
@@ -226,6 +228,11 @@ pub fn run_update(input: &UpdateInput, host: &mut dyn UpdateHost, out: &mut dyn 
                 if other.starts_with('-') {
                     let name = other.trim_start_matches('-').split('=').next().unwrap_or("");
                     let _ = writeln!(err, "{}", tr(lang, Text::FlagUndefined, &[("name", &name)]));
+                    // REQ-228: la parola più vicina tra le opzioni di `update`
+                    let names = ["beta", "check", "help", "install"];
+                    if let Some(hint) = did_you_mean(lang, name, &names, "--") {
+                        let _ = writeln!(err, "{hint}");
+                    }
                 }
                 let _ = write!(err, "{}", usage(lang, prog));
                 return 2;

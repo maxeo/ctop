@@ -253,6 +253,10 @@ texts! {
     FlagBadBool => "invalid boolean value \"{value}\" for -{name}: parse error",
     InvalidSortField => "invalid sort field: {field}",
     InvalidConnector => "error: invalid connector type \"{name}\"",
+    // ---- capitolo 8: suggerimenti per le parole scritte male (REQ-228) ----
+    DidYouMean => "did you mean {list}?",
+    DidYouMeanOr => " or ",
+    UnknownCommand => "{prog}: \"{name}\" is not a command",
     InvalidLanguage => "invalid language: {value} (available: en, it)",
 
     // ---- capitolo 9: `update` (REQ-168 - REQ-176, REQ-220) ----
@@ -279,6 +283,7 @@ texts! {
     // ---- capitolo 9: `update --beta` e `update --install` (REQ-225, REQ-226) ----
     UpdateFlagBeta => "include beta releases (pre-releases)",
     UpdateFlagInstall => "install this exact version, also an older one (downgrade)",
+    UpdateInstallArg => "version",
     UpdateUpToDateBeta => "{prog} {current} is up to date (latest release, betas included: {latest})",
     UpdateAvailableBeta => "a new version of {prog} is available: {current} -> {latest} (run \"{prog} update --beta\")",
     UpdateDevBuildBeta => "this {prog} is a development build ({current}); the latest release, betas included, is {latest}",

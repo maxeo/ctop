@@ -1,9 +1,11 @@
 //! Dall'avvio all'interfaccia (capitolo 8): opzioni, file, variabili d'ambiente e lingua diventano un piano di
-//! esecuzione, oppure un'uscita con il testo e il codice esatti (REQ-14, REQ-157 - REQ-162, REQ-209 - REQ-212).
+//! esecuzione, oppure un'uscita con il testo e il codice esatti (REQ-14, REQ-157 - REQ-162, REQ-209 - REQ-212,
+//! REQ-228).
 
-use super::args::{ArgError, parse_args};
+use super::args::{ArgError, FLAGS, parse_args};
 use super::help::{help_text, usage_text, version_line};
-use crate::config::{FileValues, Settings, apply_file, is_sort_field};
+use super::suggest::did_you_mean;
+use crate::config::{FileValues, SORT_FIELDS, Settings, apply_file, is_sort_field};
 use crate::env::EnvVars;
 use crate::i18n::{Lang, LangSource, Text, resolve_lang, tr};
 
@@ -58,6 +60,14 @@ fn exit(stdout: String, stderr: String, code: i32) -> Startup {
     Startup::Exit(ExitPlan { stdout, stderr, code })
 }
 
+/// Il messaggio d'errore seguito, se c'è, dal suggerimento (REQ-228).
+fn with_hint(line: String, hint: Option<String>) -> String {
+    match hint {
+        Some(h) => format!("{line}\n{h}\n"),
+        None => format!("{line}\n"),
+    }
+}
+
 /// Decide l'avvio.
 pub fn startup(input: &StartupInput) -> Startup {
     let parsed = parse_args(input.args);
@@ -73,6 +83,14 @@ pub fn startup(input: &StartupInput) -> Startup {
     if input.args.first().map(String::as_str) == Some("update") {
         return Startup::Update { args: input.args[1..].to_vec(), lang: fallback_lang };
     }
+    // REQ-228: un primo argomento che non è un'opzione e somiglia a `update` (`updte`) è un comando scritto
+    // male: errore con il suggerimento invece di aprire l'interfaccia ignorandolo.
+    if let Some(first) = input.args.first().filter(|a| !a.starts_with('-'))
+        && let Some(hint) = did_you_mean(fallback_lang, first, &["update"], "")
+    {
+        let line = tr(fallback_lang, Text::UnknownCommand, &[("prog", &input.prog), ("name", first)]);
+        return exit(String::new(), with_hint(line, Some(hint)), 2);
+    }
 
     let flags = match parsed {
         Ok(f) => f,
@@ -80,7 +98,14 @@ pub fn startup(input: &StartupInput) -> Startup {
         Err(e) => {
             let lang = fallback_lang;
             let line = match &e {
-                ArgError::Undefined(n) => tr(lang, Text::FlagUndefined, &[("name", n)]),
+                ArgError::Undefined(n) => {
+                    let names: Vec<&str> = FLAGS.iter().map(|(n, _)| *n).chain(["help"]).collect();
+                    let line = tr(lang, Text::FlagUndefined, &[("name", n)]);
+                    match did_you_mean(lang, n, &names, "-") {
+                        Some(hint) => format!("{line}\n{hint}"),
+                        None => line,
+                    }
+                }
                 ArgError::NeedsArgument(n) => tr(lang, Text::FlagNeedsArgument, &[("name", n)]),
                 ArgError::BadSyntax(a) => tr(lang, Text::FlagBadSyntax, &[("arg", a)]),
                 ArgError::BadBool { name, value } => tr(lang, Text::FlagBadBool, &[("name", name), ("value", value)]),
@@ -108,7 +133,7 @@ pub fn startup(input: &StartupInput) -> Startup {
     if let Some(field) = flags.sort_field.as_deref().filter(|s| !s.is_empty()) {
         if !is_sort_field(field) {
             let msg = tr(lang, Text::InvalidSortField, &[("field", &field)]);
-            return exit(String::new(), format!("{msg}\n"), 1);
+            return exit(String::new(), with_hint(msg, did_you_mean(lang, field, &SORT_FIELDS, "")), 1);
         }
         settings.sort_field = field.to_string();
     }
@@ -116,7 +141,7 @@ pub fn startup(input: &StartupInput) -> Startup {
     let connector = flags.connector.clone().unwrap_or_else(|| "docker".to_string());
     if !input.connectors.contains(&connector.as_str()) {
         let msg = tr(lang, Text::InvalidConnector, &[("name", &connector)]);
-        return exit(String::new(), format!("{msg}\n"), 1);
+        return exit(String::new(), with_hint(msg, did_you_mean(lang, &connector, input.connectors, "")), 1);
     }
 
     // Precedenza (REQ-162): opzioni, poi CTOP_SHELL, poi file, poi valori predefiniti.

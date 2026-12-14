@@ -20,9 +20,19 @@ fn req_177_req_201_six_release_files_and_checksums() {
         ("aarch64-apple-darwin", "darwin-arm64"),
         ("x86_64-pc-windows-msvc", "windows-amd64"),
     ] {
-        let line = wf.lines().find(|l| l.contains(&format!("target: {target},"))).unwrap_or_else(|| panic!("{target}"));
-        assert!(line.contains(&format!("suffix: {suffix}")), "{line}");
+        // un target principale (`target:`/`suffix:`) o il secondo della stessa macchina (`also:`/`also_suffix:`)
+        let main = wf.lines().find(|l| l.contains(&format!("target: {target},")));
+        let also = wf.lines().find(|l| l.contains(&format!("also: {target},")));
+        match (main, also) {
+            (Some(line), _) => assert!(line.contains(&format!(" suffix: {suffix}")), "{line}"),
+            (None, Some(line)) => assert!(line.contains(&format!("also_suffix: {suffix}")), "{line}"),
+            (None, None) => panic!("{target}"),
+        }
     }
+    // macOS: una sola macchina compila i due target
+    assert!(
+        wf.contains("cp \"target/${{ matrix.also }}/release/ctop\" \"dist/ctop-$VERSION-${{ matrix.also_suffix }}\"")
+    );
     assert!(wf.contains("\"dist/ctop-$VERSION-${{ matrix.suffix }}${{ matrix.ext }}\""));
     assert!(wf.contains("ext: .exe"));
     assert!(wf.contains("sha256sum ctop-* > sha256sums.txt"));

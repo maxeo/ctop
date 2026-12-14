@@ -226,6 +226,9 @@ pub fn it(text: Text) -> Option<&'static str> {
         FlagBadBool => "valore vero/falso non valido \"{value}\" per -{name}",
         InvalidSortField => "campo di ordinamento non valido: {field}",
         InvalidConnector => "errore: tipo di connettore non valido \"{name}\"",
+        DidYouMean => "forse intendevi {list}?",
+        DidYouMeanOr => " o ",
+        UnknownCommand => "{prog}: \"{name}\" non è un comando",
         InvalidLanguage => "lingua non valida: {value} (disponibili: en, it)",
 
         UpdateUpToDate => "{prog} {current} è aggiornato (ultima release: {latest})",
@@ -256,6 +259,7 @@ pub fn it(text: Text) -> Option<&'static str> {
         UpdateFlagCheck => "dice solo se esiste una release più nuova",
         UpdateFlagBeta => "considera anche le beta (pre-release)",
         UpdateFlagInstall => "installa proprio questa versione, anche più vecchia (downgrade)",
+        UpdateInstallArg => "versione",
         UpdateUpToDateBeta => "{prog} {current} è aggiornato (ultima release, beta comprese: {latest})",
         UpdateAvailableBeta => {
             "è disponibile una nuova versione di {prog}: {current} -> {latest} (esegui \"{prog} update --beta\")"
