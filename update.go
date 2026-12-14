@@ -423,10 +423,10 @@ func comparePreRelease(a, b string) int {
 		}
 		a, b = restA, restB
 	}
-	switch {
-	case a == b:
+	switch a {
+	case b:
 		return 0
-	case a == "":
+	case "":
 		return -1
 	}
 	return 1

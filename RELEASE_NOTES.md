@@ -1,9 +1,10 @@
 # Release Notes
 
-## v0.8.21 (2026-12-14)
+## v0.8.22 (2026-12-14)
 
 - **`ctop update --beta`**: updates to the newest release, betas included (GitHub pre-releases such as `0.9.0-beta1`); with `--check` it only tells. A beta comes before its release (`0.9.0-beta1` < `0.9.0`) and its numbers compare as numbers (`beta2` < `beta10`). Without `--beta`, `ctop update` keeps to stable releases
 - **`ctop update --install <version>`**: installs that exact release, newer or older, e.g. `ctop update --install 0.8.20` to go back from a beta to the last stable release. An unknown version is reported and nothing is changed
+- **Security**: built with Go 1.26.12, which fixes three `net/http` vulnerabilities (GO-2026-7049, GO-2026-7051, GO-2026-7052). v0.8.21 was tagged but not released, because its build stopped on them
 
 ## v0.8.20 (2026-12-09)
 
